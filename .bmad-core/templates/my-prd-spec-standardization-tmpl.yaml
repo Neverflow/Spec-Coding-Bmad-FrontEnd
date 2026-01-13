@@ -1,0 +1,483 @@
+# <!-- Powered by BMAD™ Core -->
+# 产品需求规范化模板 - 基于产品需求文档规范 V1.0
+template:
+  id: my-prd-spec-standardization-template-v1
+  name: Product Requirements Specification Standardization
+  version: 1.0
+  output:
+    format: markdown
+    filename: "docs/spec-prd/{{requirement_name}}_standardization.md"
+    title: "{{requirement_name}} - 产品需求规范化文档"
+
+workflow:
+  mode: non-interactive
+
+sections:
+  - id: document-status
+    title: 文档状态
+    instruction: |
+      文档状态用于控制工作流，必须人工审核后才能进入下一阶段。
+      
+      状态说明：
+      - Draft: 草稿状态，文档正在编写中
+      - Approved: 已审核通过，可以进入技术方案设计阶段
+      
+      初始状态为 Draft，需要人工审核并手动修改为 Approved 后，才能进入技术方案设计。
+    sections:
+      - id: status
+        title: 状态
+        type: choice
+        choices: [Draft, Approved]
+        instruction: 文档当前状态，初始为 Draft
+        template: "**Status**: Draft"
+
+  - id: document-info
+    title: 文档信息
+    instruction: 记录文档基本信息
+    sections:
+      - id: requirement-name
+        title: 需求名称
+        instruction: 从原始需求文档中提取需求全称
+        template: "{{requirement_name}}"
+      - id: source-document
+        title: 原始需求文档
+        instruction: 记录原始需求文档的路径
+        template: "{{source_document_path}}"
+      - id: version
+        title: 版本
+        instruction: 需求版本号
+        template: "V1.0"
+      - id: author
+        title: 编写人
+        instruction: 产品经理或需求编写人
+        template: "{{author}}"
+      - id: creation-date
+        title: 创建日期
+        instruction: 文档创建日期
+        template: "{{creation_date}}"
+      - id: prototype-diagrams
+        title: 原型图
+        instruction: |
+          如果原始需求文档中包含原型图（整体原型图或功能模块原型图），请在此处维护。
+          原型图可以是：
+          - 整体需求的原型图（如果原始需求文档开头有整体原型图）
+          - 各功能模块的原型图链接（按模块组织）
+          
+          格式：使用 Markdown 图片链接格式，如：
+          ![](https://example.com/prototype.png "原型图标题")
+          
+          如果原始需求中没有原型图，可以省略此部分或标注"无原型图"。
+        type: bullet-list
+        optional: true
+      - id: changelog
+        title: 变更记录
+        type: table
+        columns: [日期, 版本, 说明, 作者]
+        instruction: 跟踪文档变更历史
+
+  - id: requirement-overview
+    title: 一、需求概述
+    instruction: |
+      从原始需求文档中提取核心信息，简明扼要地说明本次需求的背景和目标。
+      参考《产品需求文档规范》第三章 文档结构 - 需求概述部分。
+    sections:
+      - id: background
+        title: 1.1 需求背景
+        instruction: |
+          1-2 段简要说明需求的来源、背景和要解决的问题。
+          从原始需求文档中提取并整理，确保信息完整。
+        type: paragraphs
+
+      - id: value
+        title: 1.2 需求价值
+        instruction: |
+          说明该需求的价值和意义：
+          - 对用户的价值（解决什么痛点、提升什么体验）
+          - 对业务的价值（提升效率、降低成本、增加收入等）
+        type: paragraphs
+
+      - id: scope
+        title: 1.3 需求范围
+        instruction: |
+          明确需求的边界：
+          - 包含的功能范围
+          - 不包含的内容（明确不在此次需求范围内的内容）
+          - 影响的系统端（A端/B端/C端等）
+        type: bullet-list
+
+  - id: functional-requirements
+    title: 二、功能需求
+    instruction: |
+      整体说明功能需求的组织方式。
+      参考《产品需求文档规范》第四章 功能需求描述规范。
+    sections:
+      - id: module-division
+        title: 2.1 模块划分
+        instruction: |
+          从原始需求文档中提取功能模块，以表格形式展示。
+          每个模块应该是一个完整的功能单元。
+        type: table
+        columns: [模块编号, 模块名称, 模块描述]
+        examples:
+          - [M1, 账单列表管理, 提供账单查询、筛选、排序、导出等功能]
+          - [M2, 账单详情展示, 展示账单的详细信息和明细数据]
+
+      - id: priority
+        title: 2.2 功能优先级
+        instruction: |
+          按优先级对功能进行分级，明确各模块的优先级。
+          - P0: 核心功能，必须实现
+          - P1: 重要功能，本期实现
+          - P2: 次要功能，可延后实现
+        type: table
+        columns: [优先级, 模块名称, 说明]
+
+      - id: dependencies
+        title: 2.3 模块依赖关系
+        instruction: |
+          说明各模块之间的依赖关系，哪些模块需要先实现。
+          如果没有依赖关系，可以说明"各模块相对独立，无强依赖关系"。
+        type: bullet-list
+
+  - id: detailed-requirements
+    title: 三、详细功能需求
+    instruction: |
+      按模块逐一描述详细功能需求。
+      
+      CRITICAL: 严格遵循《产品需求文档规范》的核心原则：
+      1. UI/UX和业务规则必须绑定在具体功能上，不要单独列出
+      2. 必须提供组件级细节描述（参考规范第五章）
+      3. 场景描述要完整：主流程、分支流程、异常流程
+      4. 不包含技术实现细节（接口设计、数据库设计）
+      5. 不包含验收标准和测试场景（这些属于测试分析）
+    repeatable: true
+    sections:
+      - id: module-title
+        title: "3.{{module_number}} {{module_name}}"
+        instruction: 模块标题，从模块划分中获取
+
+      - id: functions
+        title: "功能列表"
+        instruction: |
+          列出该模块包含的所有功能
+        repeatable: true
+        sections:
+          - id: function-title
+            title: "3.{{module_number}}.{{function_number}} {{function_name}}"
+            instruction: 功能标题
+
+          - id: function-description
+            title: 功能描述
+            instruction: |
+              - 功能概述：简要说明该功能的目的
+              - 使用场景：描述用户在什么场景下使用该功能
+              - 涉及的系统端：明确是A端/B端/C端
+            sections:
+              - id: overview
+                title: 功能概述
+                type: paragraph
+              - id: scenarios
+                title: 使用场景
+                type: bullet-list
+              - id: systems
+                title: 涉及的系统端
+                type: bullet-list
+
+          - id: business-flow
+            title: 业务流程
+            instruction: |
+              描述完整的业务流程，包括：
+              - 主流程：正常情况下的标准操作流程
+              - 分支流程：不同条件下的替代路径
+              - 异常流程：异常情况的处理方式（产品层面）
+              
+              注意：这里描述业务流程，不是测试场景。
+            sections:
+              - id: main-flow
+                title: 主流程
+                type: numbered-list
+                instruction: 描述主要的业务流程步骤
+              - id: branch-flow
+                title: 分支流程
+                type: bullet-list
+                instruction: 描述不同条件下的分支流程
+                optional: true
+              - id: exception-flow
+                title: 异常流程
+                type: bullet-list
+                instruction: 描述异常情况的处理方式
+                optional: true
+
+          - id: ui-ux-description
+            title: UI/UX描述
+            instruction: |
+              详细描述该功能的界面和交互，严格遵循《产品需求文档规范》第五章 组件级细节描述规范。
+              
+              根据功能类型选择对应的组件描述模板：
+              - 列表类组件：列表展示、筛选、排序、分页、操作列、数据权限、脱敏
+              - 详情展示类组件：布局结构、字段展示规则
+              - 表单提交类组件：表单结构、组件规则、字段联动、校验规则
+              - 业务操作类组件：操作提交、状态变化、页面更新
+              - 文件下载类组件：文件名、模板内容、配置
+              - 文件上传类组件：类型校验、大小校验、内容校验
+              - 文件导出类组件：导出范围、文件内容、权限控制、导出交互
+              - 任务触发类组件：执行频率、时间、数据范围、处理逻辑
+              - 邮件发送类组件：触发时机、收件人、邮件内容
+            sections:
+              - id: page-layout
+                title: 页面布局
+                instruction: |
+                  描述页面的整体布局结构。
+                  如有UI图或原型链接，请在此处引用。
+                type: paragraph
+
+              - id: component-details
+                title: 组件描述
+                instruction: |
+                  根据功能类型，详细描述各组件的细节。
+                  必须包含《产品需求文档规范》第五章要求的所有关注点。
+                repeatable: true
+                sections:
+                  - id: component-name
+                    title: "{{component_type}} - {{component_name}}"
+                    instruction: 组件类型和名称
+                  
+                  - id: component-spec
+                    title: 组件规范
+                    instruction: |
+                      根据组件类型，描述对应的细节：
+                      
+                      【列表展示】必须描述：
+                      - 表头字段及顺序
+                      - 每个字段的展示说明（类型、格式、空值处理、超长处理）
+                      - 日期时间字段：精度、展示格式
+                      - 数字金额字段：位数、取整规则、对齐方式、千分位、币种
+                      - 枚举字段：是否使用标签、颜色
+                      - 首行是否冻结
+                      - 数据来源说明
+                      
+                      【筛选功能】必须描述：
+                      - 筛选项字段及顺序
+                      - 下拉选项筛选：枚举值、单选/多选、是否支持搜索、过长展示
+                      - 文本输入筛选：精准/模糊搜索、字符限制、触发方式
+                      - 日期时间筛选：精度、单个/范围
+                      - 复选框筛选：默认值、重置时机
+                      - 筛选条件生效方式（实时/手动）
+                      - 是否支持重置
+                      
+                      【排序功能】必须描述：
+                      - 支持排序的字段
+                      - 排序规则（正序/倒序）
+                      - 空值排序规则
+                      - 相同值次排序
+                      - 排序交互方式
+                      
+                      【分页功能】必须描述：
+                      - 翻页方式（滚动/页码）
+                      - 页码翻页：每页数量、跳转、总记录数
+                      
+                      【操作列】必须描述：
+                      - 操作按钮展示逻辑
+                      - 按钮点击交互
+                      - 按钮状态
+                      
+                      【表单组件】必须描述：
+                      - 是否必填、默认值、占位提示、输入提示
+                      - 下拉选项：数据源、单选/多选、搜索、过长展示
+                      - 文本输入：字符类型限制、长度限制、格式校验（含正则）
+                      - 日期时间：精度、范围、时区
+                      - 文件上传：数量限制、类型限制、大小限制、上传方式
+                      
+                      【字段联动】必须描述：
+                      - 联动关系说明
+                      - 触发时机
+                      - 联动行为类型（可见性/可编辑性/必填规则/选项/默认值）
+                    type: bullet-list
+
+              - id: interaction-rules
+                title: 交互规则
+                instruction: |
+                  描述关键的用户交互流程和反馈。
+                  包括：加载状态、成功提示、失败提示、确认对话框等。
+                type: bullet-list
+
+              - id: ui-references
+                title: UI图或原型链接
+                instruction: |
+                  如果原始需求文档中该功能有明确展示对应的原型图，请在此处引用。
+                  格式：使用 Markdown 图片链接格式，如：
+                  ![](https://example.com/prototype.png "功能原型图标题")
+                  
+                  重要：必须从原始需求文档中提取该功能对应的原型图，如果原始需求中没有该功能的原型图，可以省略此部分。
+                  不要添加原始需求中不存在的原型图链接。
+                type: bullet-list
+                optional: true
+
+          - id: business-rules
+            title: 业务规则
+            instruction: |
+              描述该功能相关的业务规则，包括：
+              - 状态规则（如果有状态流转）
+              - 校验规则
+              - 计算规则（如果有计算逻辑）
+              - 权限规则
+              
+              参考《产品需求文档规范》第七章 业务规则描述规范。
+            sections:
+              - id: state-rules
+                title: 状态规则
+                instruction: |
+                  如果功能涉及状态流转，描述：
+                  - 所有可能的状态
+                  - 每个状态的说明
+                  - 状态流转关系
+                  - 哪些操作会导致状态变化
+                type: bullet-list
+                optional: true
+
+              - id: validation-rules
+                title: 校验规则
+                instruction: |
+                  以表格形式列出所有字段的校验规则。
+                  包括：字段名、校验类型、规则描述（含正则表达式）、错误提示。
+                type: table
+                columns: [字段名, 校验类型, 规则描述, 错误提示]
+                optional: true
+
+              - id: calculation-rules
+                title: 计算规则
+                instruction: |
+                  如果有计算逻辑，描述：
+                  - 计算公式
+                  - 计算涉及的字段
+                  - 计算结果的展示方式
+                type: bullet-list
+                optional: true
+
+              - id: permission-rules
+                title: 权限规则
+                instruction: |
+                  描述权限控制：
+                  - 功能权限：哪些角色可以执行哪些操作
+                  - 数据权限：哪些角色可以查看哪些数据
+                  - 权限不足时的提示方式
+                type: bullet-list
+                optional: true
+
+          - id: exception-handling
+            title: 异常处理
+            instruction: |
+              描述各种异常情况的处理方式（产品层面）：
+              - 数据校验异常
+              - 业务逻辑异常
+              - 系统异常（如网络超时、服务不可用等）
+            sections:
+              - id: validation-exception
+                title: 数据校验异常
+                instruction: 描述数据校验失败时的处理方式
+                type: bullet-list
+                optional: true
+
+              - id: business-exception
+                title: 业务逻辑异常
+                instruction: 描述业务逻辑异常时的处理方式
+                type: bullet-list
+                optional: true
+
+              - id: system-exception
+                title: 系统异常
+                instruction: |
+                  描述系统异常时的处理方式，包括：
+                  - 网络超时
+                  - 服务不可用
+                  - 数据加载失败
+                  - 权限不足
+                  等情况的产品层面处理方式
+                type: bullet-list
+                optional: true
+
+  - id: non-functional-requirements
+    title: 四、非功能需求
+    instruction: |
+      描述非功能性需求，参考《产品需求文档规范》第八章 非功能需求描述规范。
+    sections:
+      - id: performance-requirements
+        title: 4.1 性能需求
+        instruction: |
+          描述性能要求：
+          - 响应时间要求（页面加载、接口响应、复杂查询等）
+          - 并发性能要求（同时在线用户数、峰值并发请求等）
+          - 数据处理能力（批量导入、导出数据量等）
+        type: bullet-list
+
+      - id: security-requirements
+        title: 4.2 安全需求
+        instruction: |
+          描述安全要求：
+          - 身份认证（登录方式、密码规则、账号锁定机制等）
+          - 权限控制（基于角色的访问控制、功能权限、数据权限等）
+          - 数据安全（敏感数据加密、数据传输、数据脱敏等）
+          - 安全防护（SQL注入、XSS攻击、CSRF攻击等防护）
+        type: bullet-list
+
+      - id: compatibility-requirements
+        title: 4.3 兼容性需求
+        instruction: |
+          描述兼容性要求：
+          - 浏览器兼容（浏览器及版本）
+          - 操作系统兼容（操作系统及版本）
+          - 分辨率适配（桌面端、平板、移动端分辨率）
+          - 数据兼容（新老数据兼容、数据迁移等）
+        type: bullet-list
+
+      - id: availability-requirements
+        title: 4.4 可用性需求
+        instruction: |
+          描述可用性要求：
+          - 系统可用率
+          - 计划内维护时间
+          - 故障恢复时间
+          - 数据备份策略
+          - 监控告警要求
+        type: bullet-list
+
+  - id: appendix
+    title: 五、附录
+    instruction: 补充信息和参考资料
+    sections:
+      - id: terminology
+        title: 5.1 术语表
+        instruction: |
+          列出文档中使用的专业术语和缩写的定义
+        type: table
+        columns: [术语/缩写, 定义]
+        optional: true
+
+      - id: references
+        title: 5.2 参考资料
+        instruction: |
+          列出参考的资料和链接：
+          - 设计原型链接
+          - 相关文档链接
+          - API文档链接（如果有）
+        type: bullet-list
+        optional: true
+
+      - id: change-log
+        title: 5.3 变更记录
+        instruction: |
+          详细的变更记录，跟踪需求的演进过程
+        type: table
+        columns: [日期, 版本, 变更内容, 变更原因, 作者]
+
+  - id: next-steps
+    title: 后续步骤
+    instruction: 说明规范化需求文档完成后的下一步工作
+    template: |
+      需求文档规范化完成后，请执行以下步骤：
+      
+      1. **Review 需求文档**: 与产品、业务、设计确认规范化后的需求文档是否准确完整
+      2. **技术方案设计**: 技术团队根据需求文档进行技术方案设计（接口设计、数据库设计、架构设计等）
+      3. **测试分析**: 测试团队根据需求文档进行测试分析，设计测试用例
+      4. **开发实施**: 开发团队根据技术方案进行开发
+      5. **测试验收**: 测试团队根据测试用例进行测试验收

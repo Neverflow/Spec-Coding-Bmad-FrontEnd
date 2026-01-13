@@ -1,0 +1,87 @@
+---
+description: HiWork Global EOR 前端通用规则（A/B/C 共用），定义 EOR 三端共用的技术栈、依赖、API 生成方式、代码规范与质量红线，通过 globs 自动匹配 EOR 三端代码文件，配合各端独立 mdc 使用
+globs:
+  - "apps/hiwork-global-a/**"
+  - "apps/hiwork-global-b/**"
+  - "apps/hiwork-global-c/**"
+alwaysApply: false
+---
+
+# HiWork Global EOR 前端通用规则
+
+## 适用范围
+- EOR A/B/C 三端通用的技术栈、依赖、API 生成方式、基础规范与质量红线。
+- 端内差异（目录结构、路由、特有流程/构建配置等）请查看对应端的 mdc（`hiwork-global-a|b|c.mdc`）。
+
+## 通用技术栈
+- 框架：Vue 3 + TypeScript（严格模式） + Vite
+- 路由：基于文件路由（`vite-plugin-pages` 或 `unplugin-vue-router`）
+- 状态：Pinia（Composition API 写法）
+- UI：Vuetify 3
+- HTTP：Axios（统一请求封装在 `request/index.ts` 或 `utils/axios.ts`）
+- API 生成：`openapi-ts-request`（运行 `pnpm openapi` 生成 `src/apis/**`）
+- 监控：Sentry；性能：`@zh/perf` + `web-vitals`
+
+## 内部 Workspace 依赖
+- `@hiwork/components`: 共享组件库（EorForm、EorTable、PageContainer、HiButton、HiModal、HiMessage 等）
+  - **组件索引**: 详见 `.cursor/rules/shared/hiwork-components-index.mdc`（优先复用）
+  - 包含业务组件和设计系统组件
+- `@hiwork/yuling`: 国际化方案，使用 `$trans` 取文案；`language.json` 存放文案
+- `@hiwork/utils`: 工具函数库
+  - 提供数据格式化、日期工具、文件工具等
+  - 提供 API 类型定义（如 `ApiTypeEorA/B/C`）
+
+## 组件复用原则
+- **优先使用 @hiwork/components 组件**
+- 开发前先查阅组件索引，识别可复用组件
+- 避免重复开发已有功能的组件
+- 需要详细 API 时，查看组件源码或 TypeScript 类型定义
+
+## API 生成与调用
+- 生成：`pnpm api:a` / `pnpm api:b` / `pnpm api:c` → `src/apis/**` 生成函数与类型
+  - 使用 `openapi-ts-request` 从 OpenAPI schema 生成
+  - 配置文件：`openapi-ts-request.config.ts`
+- 类型来源：`@hiwork/utils`（提供 `ApiTypeEorA/B/C` 类型）；也可在 `apis/types.ts` 或模块 `type.d.ts` 扩展
+- 调用：统一使用封装的 Axios 实例；处理响应时检查 `retCode === 1` / 状态码后再落地数据
+- 请求头：统一加语言、时区等（在请求拦截器配置）
+
+## 国际化
+- **多语言处理规则（CRITICAL）**：
+  - **支持 yuling 的项目**（EOR A/B/C 端及共享组件库）：
+    * ⚠️ **开发态**：代码中直接使用中文字面量（如 `"业务来源"`），不要手写 `$trans()` 函数
+    * ⚠️ **禁止**：不要使用 `$trans("key", "中文")` 这种形式
+    * ✅ **正确示例**：`title: "业务来源"`、`label: "薪酬"`
+    * ❌ **错误示例**：`title: $trans("business-source", "业务来源")`
+    * **终态**：开发完成后执行 `pnpm trans` 命令，yuling 会自动提取中文并替换为 `$trans()` 调用
+    * **判断方法**：检查项目 package.json 是否存在 `"trans": "yuling run"` 脚本来判断是否适用此规则
+  - **不支持 yuling 的项目**（Contractor 系列等）：
+    * 文案必须经 `$trans`，禁止硬编码中文
+- 语言数据放 `language.json`；切换语言同步 Vuetify locale 与本地存储。
+
+## 编码与样式基础规范
+- 禁止 `any` / 隐式 any；常量用 `const`，避免魔法数字，公共常量集中管理。
+- 导入顺序：官方 → 第三方 → 内部别名 → 相对路径；移除未使用导入。
+- 组件/页面命名：小写中划线；组合式函数 `useXxx.ts`；样式尽量 `scoped`，必要时 `:deep()`
+- 模板避免复杂表达式，抽到 `computed`/方法；列表必须加 `key`。
+- 文档/资源：静态资源放 `src/assets/**`，图标优先复用库资源。
+
+## 质量红线
+- API 返回未判定成功码不得继续处理；错误需统一消息提示（MessageService/Dialog）。
+- 不直接操作 DOM，优先用 Vue/指令/组件封装。
+- **文案处理**：
+  - **支持 yuling 的项目**：开发态直接使用中文字面量，开发完成后通过 `pnpm trans` 自动转换为 `$trans()` 调用
+  - **不支持 yuling 的项目**：文案全部 `$trans`，禁止硬编码中文
+- 禁止硬编码 URL/颜色；避免大块业务逻辑堆在模板或 `setup` 顶层。
+
+## 性能与监控
+- 路由懒加载（文件路由自动 async）。
+- Sentry + `@zh/perf` + `web-vitals` 记录路由/关键路径性能。
+- 字体加载：`display: swap` + `preconnect`（如使用 `unplugin-fonts`）。
+
+## 构建与环境
+- Node >= 18；包管理器统一使用 pnpm。
+- Vite 目标 ES2022，常用代理：`/api`（业务）、`/lang-api/api`（多语言，部分端重写前缀）。
+- sourcemap 在构建/测试环境可开启；分包策略以 Vite 自动为主，避免手动分包循环依赖。
+
+## 协作提示
+- 通用内容在本文件更新；端内差异请放各自 mdc，避免在共享文件写入端特有信息。

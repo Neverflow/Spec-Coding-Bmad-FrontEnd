@@ -1,0 +1,666 @@
+# <!-- Powered by BMAD™ Core -->
+# 标准化前端技术方案模板 - 专为 Brownfield 前端开发设计
+template:
+  id: my-technical-solution-template-v1
+  name: Frontend Technical Solution Document
+  version: 1.0
+  output:
+    format: markdown
+    filename: docs/front-technical/{{project_name}}-前端技术方案.md
+    title: "{{project_name}} 前端技术方案文档"
+
+workflow:
+  mode: non-interactive
+
+sections:
+  - id: document-status
+    title: 文档状态
+    instruction: |
+      文档状态用于控制工作流，必须人工审核后才能进入下一阶段。
+      
+      双状态设计：
+      - Status: 文档整体状态（Draft/Approved）
+      - API Status: API 定义审核状态（Draft/Approved）
+      
+      工作流：
+      1. expand-all 完成后：Status: Draft, API Status: Draft
+      2. 执行 integrate-api-* 命令后：API Status 保持 Draft（待审核）
+      3. 人工审核 API 定义后：API Status: Draft → Approved
+      4. 人工审核整体文档后：Status: Draft → Approved
+      5. 两者都 Approved 后才能进入下一步（Epic 详细拆分）
+      
+      如果存在纯后端改造的 Epic，在状态下方增加警告提示，提醒人工审阅确认。
+    sections:
+      - id: status
+        title: 状态
+        type: choice
+        choices: [Draft, Approved]
+        instruction: |
+          文档整体状态，初始为 Draft
+          
+          审核要点：
+          - 技术方案的完整性和可行性
+          - 文件规划的准确性
+          - Epic 划分的合理性
+          - 验收标准的明确性
+          
+          如果存在纯后端改造的 Epic（前端无需代码改动），在 Status 后增加警告提示：
+          
+          **⚠️ 纯后端改造 Epic 需人工审阅**：
+          - EPIC-X（Epic标题）识别为纯后端改造，无前端代码改动
+          - 请产品/后端确认该 Epic 是否确实无需前端参与
+          - 确认后请更新 Epic 状态或调整技术方案
+        template: "**Status**: Draft"
+      
+      - id: api-status
+        title: API 状态
+        type: choice
+        choices: [Draft, Approved]
+        instruction: |
+          API 定义审核状态，初始为 Draft
+          
+          状态说明：
+          - Draft: API 定义未完成或待审核
+          - Approved: API 定义已完成并审核通过
+          
+          审核要点：
+          - 所有 API 占位符是否已替换为具体定义
+          - 接口 URL、method、参数、返回值是否准确
+          - 接口定义是否与后端一致
+          
+          执行 integrate-api-doc 或 integrate-api-apifox 命令后，API Status 保持 Draft，
+          人工审核确认后手动修改为 Approved。
+        template: "**API Status**: Draft"
+
+  - id: document-info
+    title: 文档信息
+    sections:
+      - id: project-name
+        title: 项目名称
+        instruction: 从标准化需求文档中提取项目名称
+        template: "{{project_name}}"
+      - id: source-prd
+        title: 来源标准化需求文档
+        instruction: 记录来源的标准化需求文档路径（从 docs/spec-prd/ 目录读取）
+        template: "docs/spec-prd/{{project_name}}-标准化需求.md"
+      - id: version
+        title: 版本
+        template: "V1.0"
+      - id: changelog
+        title: 变更记录
+        type: table
+        columns: [日期, 版本, 说明, 作者]
+        instruction: 跟踪文档变更
+
+  - id: requirement-summary
+    title: 需求概要
+    instruction: |
+      从标准化需求文档中提取需求概要信息
+      包括：需求背景、功能模块列表、UI设计链接等
+    sections:
+      - id: requirement-background
+        title: 需求背景
+        instruction: 从标准化需求文档中提取需求背景，简要说明需求的来源和要解决的问题（1-2段即可）
+        type: paragraphs
+      - id: functional-modules
+        title: 功能模块列表
+        instruction: 从标准化需求文档中提取功能模块列表，以表格形式展示
+        type: table
+        columns: [模块, 功能描述, 优先级, 涉及系统]
+        examples:
+          - [租户管理, "编辑租户，租户类别支持修改", "P0", "EOR A"]
+          - [账单管理, "A、B端所有账单列表使用新标签页打开账单详情页面", "P0", "EOR A, EOR B"]
+      - id: design-links
+        title: 设计资源链接
+        instruction: 从标准化需求文档中提取 UI 设计稿、原型图等设计资源链接
+        type: bullet-list
+        examples:
+          - "UI设计稿: https://mastergo.com/file/xxx"
+          - "原型图: https://yuque.com/xxx"
+
+  - id: epic-technical-solutions
+    title: "Epic {{epic_number}} 技术方案: {{epic_title}}"
+    repeatable: true
+    instruction: |
+      为每个 Epic 设计详细的技术方案，必须具体到文件级别的实现规划。
+      
+      根据每个 Epic 的前端改动级别，使用不同的输出策略：
+      
+      1. 前端主导（🔴 Frontend Lead）:
+         - 需要新建组件/页面/功能逻辑
+         - 在"二、Epic 详细设计"章节生成完整技术方案
+         - 包含: Epic 概述、功能模块规划、组件设计、API 需求等所有章节
+      
+      2. 前端配合（🟡 Frontend Support）:
+         - 主要是配置修改、多语言更新、样式调整
+         - 在"二、Epic 详细设计"章节生成简化技术方案
+         - 包含: Epic 概述、前端改动说明（改动类型、关键改动点、实施方案）、验收标准
+         - 篇幅约为"前端主导"的 40%
+      
+      3. 纯后端改造（⚪ Backend Only）:
+         - 完全由后端实现，无前端代码改动
+         - 不在"二、Epic 详细设计"章节展开
+         - 统一在"附录：纯后端改造 Epic"章节说明
+         - 包含: Epic 概述、前端工作说明、后端实现内容、验收标准
+      
+      章节开头说明：如果存在纯后端改造的 Epic，在"二、Epic 详细设计"开头增加提示：
+      > 注：纯后端改造的 Epic 不在此章节展开，详见附录。
+    sections:
+      - id: epic-overview
+        title: Epic 概述
+        instruction: 简要说明该 Epic 的技术实现目标
+        sections:
+          - id: epic-goal
+            title: Epic 技术目标
+            instruction: 1-2 句话说明该 Epic 的技术实现目标
+            type: paragraphs
+          - id: ui-references
+            title: UI 参考
+            instruction: |
+              重要：从标准化需求文档中继承该 Epic 相关的所有 UI 参考资料
+              
+              包括：
+              1. 原型图链接（如有）
+              2. UI 示意图（Markdown 图片格式，如有）
+              3. 交互状态示意图（如有）
+              
+              **必须完整继承 PRD 中的所有图片**：
+              - 在 PRD 的"UI/UX描述"章节中查找所有图片（格式：![描述](图片URL)）
+              - 将这些图片完整复制到技术方案中
+              - 保持图片的原始描述和 URL
+              - 图片对于 AI 生成代码时理解 UI 布局、字段位置、交互细节至关重要
+              
+              格式示例：
+              - 原型图: [页面名称](原型图链接)
+              - ![页面布局示意图](https://cdn.nlark.com/xxx.png)
+              - ![字段展示示意图](https://cdn.nlark.com/xxx.png)
+              - ![交互状态示意图](https://cdn.nlark.com/xxx.png)
+            type: mixed
+            optional: false
+
+      - id: functional-module-planning
+        title: 功能模块规划
+        instruction: |
+          按功能点组织，列出每个功能模块需要修改的文件
+          不再按文件类型（组件/hook/store/api）细分，而是按功能模块分组
+          
+          规划原则：
+          1. 每个功能模块包含该功能涉及的所有文件（页面、组件、hooks、stores、API等）
+          2. 明确文件路径、操作类型（新建/复用/修改）、职责说明
+          3. 遵循项目现有的目录结构和命名规范
+          4. 优先复用现有组件和工具，减少新建文件
+          5. 如果 PRD 中有该模块的 UI 示意图，在模块说明中引用对应的图片，帮助开发人员理解具体实现
+        sections:
+          - id: module-spec
+            title: "模块: {{module_name}}"
+            repeatable: true
+            instruction: 为每个功能模块列出涉及的文件
+            sections:
+              - id: module-purpose
+                title: 模块功能
+                instruction: |
+                  简要说明该模块的功能和职责（1-2句话）
+                  
+                  如果 PRD 中有该模块的 UI 示意图，在此处引用：
+                  - 格式：![图片描述](图片URL)
+                  - 示例：![待创建列表](https://cdn.nlark.com/yuque/0/2025/png/xxx.png)
+                  - 这将帮助开发人员准确理解 UI 布局和交互细节
+                type: mixed
+              - id: affected-files
+                title: 涉及文件
+                instruction: 列出该模块需要创建或修改的所有文件
+                type: table
+                columns: [文件路径, 操作类型, 职责说明]
+                examples:
+                  - ["src/pages/tenant/detail/index.vue", "修改", "租户详情页，新增押金配置Tab"]
+                  - ["src/components/tenant/DepositConfigSwitch.vue", "新建", "押金配置开关组件"]
+                  - ["src/hooks/useTenantDepositConfig.ts", "新建", "押金配置状态管理hook"]
+                  - ["@hiwork/components/EorForm", "复用", "表单布局组件"]
+
+      - id: component-design
+        title: 核心组件设计
+        instruction: |
+          设计关键组件的接口和核心流程
+          保持中等细节，不过度详细到每个Props类型
+          仅针对新建或重要修改的组件进行设计说明
+        sections:
+          - id: component-spec
+            title: "组件: {{component_name}}"
+            repeatable: true
+            instruction: 为关键组件提供设计概要
+            sections:
+              - id: component-path
+                title: 组件路径
+                template: "`{{component_file_path}}`"
+              - id: component-purpose
+                title: 组件用途
+                instruction: 说明组件的用途和使用场景（1-2句话）
+                type: paragraphs
+              - id: key-interface
+                title: 关键接口
+                instruction: |
+                  简要列出关键Props和Events，无需详细表格
+                  格式示例：
+                  - Props: tenantId (租户ID), disabled (是否禁用), modelValue (表单数据)
+                  - Events: update:modelValue (数据更新), update:success (操作成功)
+                type: bullet-list
+              - id: core-flow
+                title: 核心交互流程
+                instruction: 用2-4句话描述核心交互流程和数据流，突出关键逻辑
+                type: paragraphs
+                examples:
+                  - "组件挂载时获取配置数据。用户点击开关触发确认对话框，根据操作类型（开启/关闭）显示不同的表单内容。确认后调用API更新配置，成功后显示提示并刷新页面状态。"
+
+      - id: hook-design
+        title: 核心 Hook 设计
+        instruction: |
+          设计关键 Hook 的接口概要和状态管理方案
+          
+          设计原则：
+          1. 结合现有逻辑：复用已有的 hooks，避免重复开发
+          2. 关注点分离：业务逻辑、状态管理、副作用分离
+          3. 说明状态管理：明确 hook 管理的状态（ref/reactive/computed）以及是否需要全局状态（Pinia）
+          
+          保持中等细节，重点说明用途、核心接口和状态管理方式
+          仅针对新建或重要的 hook 进行设计说明
+        sections:
+          - id: hook-spec
+            title: "Hook: {{hook_name}}"
+            repeatable: true
+            instruction: |
+              为关键 hook 提供设计概要，包括接口说明和状态管理方案
+              
+              说明内容：
+              1. Hook 路径和用途
+              2. 接口概要（参数和返回值）
+              3. 状态管理（组件内状态 or 全局状态，使用 ref/reactive/Pinia store）
+              4. 关注点分离（如何复用现有逻辑，如何分离关注点）
+            sections:
+              - id: hook-path
+                title: Hook 路径
+                template: "`{{hook_file_path}}`"
+              - id: hook-purpose
+                title: Hook 用途
+                instruction: 说明 hook 的用途和使用场景（1-2句话）
+                type: paragraphs
+              - id: hook-interface-summary
+                title: 接口概要
+                instruction: |
+                  简要说明 hook 的参数和返回值，无需详细类型定义
+                  格式示例：
+                  - 参数：tenantId (租户ID，可选)
+                  - 返回：loading (加载状态), config (配置对象), fetchConfig (获取配置方法), updateConfig (更新配置方法)
+                type: bullet-list
+              - id: hook-state-management
+                title: 状态管理
+                instruction: |
+                  说明该 hook 的状态管理方式
+                  
+                  包括：
+                  - 组件内状态：使用 ref/reactive 管理的本地状态
+                  - 全局状态：是否需要 Pinia store，为什么需要
+                  - 复用现有状态：是否复用已有的 store 或 composables
+                type: bullet-list
+                examples:
+                  - "组件内状态：使用 ref<boolean> 管理 loading 状态，使用 reactive 管理表单数据"
+                  - "全局状态：复用 useBillStore 存储账单列表筛选条件，用于列表页和详情页共享"
+                  - "关注点分离：数据获取逻辑封装在 hook 中，业务逻辑在组件中处理"
+
+      - id: api-requirements
+        title: API 需求清单
+        instruction: |
+          仅描述需要什么功能的接口，不臆测具体接口名、参数和返回值
+          使用占位符模式，待后端接口文档确认后补充
+        sections:
+          - id: api-list
+            title: 功能接口需求
+            instruction: |
+              列出每个功能需要的接口，用功能性描述
+              不要臆测具体的API函数名、参数结构、返回值结构
+            type: table
+            columns: [功能描述, 备注]
+            examples:
+              - ["根据租户ID获取付款方列表", "需支持分页"]
+              - ["更新租户押金配置", "需包含配置状态和关闭原因字段"]
+              - ["获取服务跟踪详情", "需包含当前节点信息"]
+          - id: api-placeholder-note
+            title: ""
+            instruction: 添加占位符说明
+            template: |
+              
+              > **注意**：以上为API功能需求描述，具体接口定义（接口名称、请求参数、返回值结构）待后端接口文档确认后补充。
+
+      - id: routing-plan
+        title: 路由方案
+        instruction: |
+          说明需要添加或修改的路由配置
+          基于 vite-plugin-pages 的文件路由系统
+        sections:
+          - id: route-list
+            title: 路由列表
+            type: table
+            columns: [路由路径, 页面文件路径, 路由名称, 是否新建, 说明]
+            examples:
+              - ["/bill/create", "src/pages/bill/create/index.vue", "BillCreate", "修改", "账单创建页面"]
+              - ["/bill/list", "src/pages/bill/list/index.vue", "BillList", "新建", "账单列表页面"]
+
+      - id: code-reuse-analysis
+        title: 代码复用分析
+        instruction: |
+          分析可以复用的现有组件、hooks、工具函数等
+          避免重复开发
+        sections:
+          - id: reusable-components
+            title: 可复用组件
+            type: table
+            columns: [组件名称, 组件路径, 复用场景, 是否需要封装]
+            examples:
+              - ["EorForm", "@hiwork/components/EorForm", "表单布局和基础表单组件", "直接使用"]
+              - ["EorTable", "@hiwork/components/SearchTable", "表格展示和分页", "直接使用"]
+          - id: reusable-hooks
+            title: 可复用 Hooks
+            type: table
+            columns: [Hook 名称, Hook 路径, 复用场景, 是否需要扩展]
+            examples:
+              - ["useTable", "src/hooks/useTable.ts", "表格数据管理和分页", "直接使用"]
+          - id: reusable-utils
+            title: 可复用工具函数
+            type: table
+            columns: [工具函数名, 文件路径, 复用场景]
+            examples:
+              - ["formatDate", "src/utils/date.ts", "日期格式化"]
+              - ["validateForm", "src/utils/vaildate.ts", "表单校验"]
+
+      - id: module-dependencies
+        title: 模块间依赖关系
+        instruction: |
+          使用 Mermaid 图描述该 Epic 中各功能模块之间的依赖关系
+          如果该 Epic 会影响其他 Epic 的功能，也需要标注
+          重点展示跨模块、跨Epic的依赖关系
+        sections:
+          - id: dependency-diagram
+            title: 依赖关系图
+            instruction: |
+              使用 Mermaid graph TD 语法描述依赖关系
+              节点命名使用驼峰或下划线，不要使用空格
+              依赖关系用箭头表示，箭头上标注依赖内容
+            type: code
+            language: mermaid
+            examples:
+              - |
+                graph TD
+                  depositConfig[押金配置管理模块] -->|提供配置状态| processTraceDeposit[服务跟踪-押金节点展示]
+                  depositConfig -->|提供配置状态| employeeAdd[B端-添加员工提示]
+                  tenantDetail[租户详情页] -->|调用| depositConfig
+          - id: dependency-notes
+            title: 依赖说明
+            instruction: 补充文字说明各依赖关系的具体内容和影响
+            type: bullet-list
+            examples:
+              - "押金配置模块提供配置状态查询接口，服务跟踪押金节点根据配置状态决定展示内容和按钮"
+              - "B端添加员工完成后，需根据押金配置状态显示不同的成功提示"
+              - "租户详情页集成押金配置组件，修改配置后会影响服务跟踪和添加员工流程"
+      
+      - id: flow-design
+        title: 关键流程设计
+        instruction: |
+          使用 Mermaid 流程图描述关键业务流程（可选）
+          如果业务流程较为复杂，建议绘制流程图辅助理解
+        optional: true
+        sections:
+          - id: user-flow
+            title: 用户操作流程
+            instruction: 描述用户操作的完整流程，使用 Mermaid flowchart 语法
+            type: code
+            language: mermaid
+            examples:
+              - |
+                graph TD
+                    A[用户选择租户] --> B{租户下是否有付款方?}
+                    B -->|有且唯一| C[自动选中付款方]
+                    B -->|有多个| D[显示付款方下拉列表]
+                    B -->|无| E[提示暂无付款方]
+                    C --> F[自动获取合同列表]
+                    D --> G[用户选择付款方]
+                    G --> F
+
+      - id: impact-analysis
+        title: 影响范围分析
+        instruction: |
+          🔴 强制章节：如果该 Epic 涉及修改共享组件/工具库，必须详细分析影响范围
+          
+          重点关注：
+          1. 修改共享组件库（@hiwork/components、@hiwork/utils 等）的影响
+          2. 修改共享配置（状态枚举、类型定义、格式化函数等）的影响
+          3. 列出所有受影响的应用/页面/功能，确保测试覆盖
+          
+          如果不涉及共享资源修改，此章节可省略。
+        optional: true
+        sections:
+          - id: shared-resource-changes
+            title: 共享资源修改
+            instruction: |
+              列出本 Epic 涉及的所有共享资源修改
+              包括：组件库、工具库、类型定义、配置文件等
+            type: table
+            columns: [资源名称, 资源路径, 修改类型, 修改内容]
+            examples:
+              - ["billFormat", "@hiwork/components/src/BillPreview/format.ts", "修改", "扩展状态枚举，新增待创建、已作废状态"]
+              - ["StatusText", "@hiwork/components/src/BillPreview/format.ts", "修改", "更新状态文案配置（中英文）"]
+          - id: affected-applications
+            title: 受影响的应用/模块
+            instruction: |
+              详细列出所有使用该共享资源的应用/模块
+              必须包含：应用名称、受影响的功能/页面、影响类型、测试要点
+            type: table
+            columns: [应用/模块, 受影响功能/页面, 影响类型, 测试要点]
+            examples:
+              - ["EOR A端", "账单列表页、账单详情页", "状态展示", "验证新增状态正确展示，状态文案准确"]
+              - ["EOR B端", "账单列表页、账单详情页", "状态展示", "验证状态文案更新正确，多语言切换正常"]
+              - ["EOR C端", "账单列表", "状态展示", "验证移动端状态展示正常"]
+          - id: regression-test-plan
+            title: 回归测试计划
+            instruction: |
+              列出必须进行的回归测试项
+              确保修改不会影响现有功能
+            type: bullet-list
+            examples:
+              - "测试所有应用的账单列表页状态展示是否正常"
+              - "测试所有应用的账单详情页状态文案是否正确"
+              - "测试多语言切换时状态文案是否正确更新"
+              - "账单状态流转时新增状态的正确性"
+
+      - id: acceptance-criteria
+        title: 验收标准
+        instruction: |
+          按 Epic/模块维度编写验收标准，不按实现步骤拆分
+          包括：功能验收、交互验收
+        sections:
+          - id: functional-acceptance
+            title: 功能验收
+            instruction: 列出核心功能点的验收标准，确保功能完整正确
+            type: bullet-list
+            examples:
+              - "租户详情页能正确展示押金配置开关，状态与后端数据一致"
+              - "配置开关能正确触发确认对话框，关闭操作需填写原因"
+              - "服务跟踪押金节点能根据配置状态正确展示文案和按钮"
+              - "B端添加员工完成后根据配置显示正确的提示信息"
+          - id: interaction-acceptance
+            title: 交互验收
+            instruction: 列出交互相关的验收标准，确保用户体验流畅
+            type: bullet-list
+            examples:
+              - "关闭原因输入框校验正确，未填写时确定按钮置灰"
+              - "配置修改成功后显示Toast提示，页面状态及时刷新"
+              - "字段联动交互流畅，loading状态正确显示"
+              - "错误提示友好清晰，支持重试操作"
+
+  - id: dependencies-and-risks
+    title: 依赖关系与风险
+    instruction: |
+      详细说明技术方案的依赖关系和潜在风险
+    sections:
+      - id: technical-dependencies
+        title: 技术依赖
+        instruction: 列出技术依赖（API、组件库、工具等），说明依赖的具体内容和影响
+        type: table
+        columns: [依赖项, 依赖内容, 影响范围, 备注]
+        examples:
+          - [后端 API, "postApiTenantCompanyListByTenantId 接口", "付款方列表获取功能", "接口需返回付款方列表，包含企业名称和企业编码"]
+          - [组件库, "@hiwork/components EorForm 组件", "表单布局", "需确认组件版本兼容性"]
+          - [工具库, "openapi-ts-request 生成的 API 类型", "API 类型定义", "需重新生成 API 类型"]
+      - id: business-dependencies
+        title: 业务依赖
+        instruction: 列出业务依赖（其他系统、功能模块等）
+        type: table
+        columns: [依赖系统, 依赖功能, 对接人, 说明]
+        examples:
+          - [租户管理模块, "租户列表查询功能", "@张三", "需要获取租户列表用于下拉选择"]
+          - [合同管理模块, "合同列表查询功能", "@李四", "需要根据付款方获取合同列表"]
+      - id: risks-and-mitigation
+        title: 风险与缓解措施
+        instruction: 详细分析潜在风险及缓解措施
+        type: table
+        columns: [风险, 影响, 概率, 缓解措施, 负责人]
+        examples:
+          - [API 接口未就绪, 高, 中, "使用 Mock 数据先行开发前端，接口就绪后切换；提前与后端确认接口设计", "前端开发"]
+          - [组件库版本不兼容, 中, 低, "提前测试组件库版本，必要时升级或降级；使用 TypeScript 类型检查", "前端开发"]
+          - [性能问题（大量数据）, 中, 中, "使用虚拟滚动或分页加载，优化渲染性能；使用防抖处理搜索", "前端开发"]
+          - [字段联动逻辑复杂, 中, 中, "使用 Hook 封装联动逻辑，提高可维护性；编写单元测试", "前端开发"]
+
+  - id: focus-areas
+    title: 重点关注
+    instruction: |
+      列出需要重点关注的事项
+      包括：影响范围、兼容性考虑、性能考虑、安全考虑等
+    sections:
+      - id: impact-scope
+        title: 影响范围
+        instruction: |
+          说明本次技术方案的影响范围
+          
+          🔴 特别提醒：如果涉及修改共享组件/工具库（@hiwork/components、@hiwork/utils 等），
+          必须在此章节或 Epic 的"影响范围分析"章节中详细列出所有受影响的应用/页面/功能。
+        type: table
+        columns: [影响功能/页面/组件, 具体影响, 影响程度, 备注]
+        examples:
+          - [账单创建页面, "修改字段顺序和联动逻辑", "高", "需要充分测试字段联动逻辑"]
+          - [租户详情页面, "新增自动开具押金账单配置", "中", "需要新增配置项和编辑功能"]
+          - ["@hiwork/components/billFormat", "扩展状态枚举和文案", "高", "影响所有使用账单状态的地方（A/B/C端）"]
+      - id: compatibility-considerations
+        title: 兼容性考虑
+        instruction: 说明兼容性相关的考虑事项
+        type: bullet-list
+        examples:
+          - "需要兼容现有账单数据，确保历史数据正常显示"
+          - "需要兼容不同浏览器的日期选择器组件"
+          - "需要兼容移动端和桌面端的响应式布局"
+      - id: performance-considerations
+        title: 性能考虑
+        instruction: 说明性能相关的考虑事项
+        type: bullet-list
+        examples:
+          - "字段联动时避免频繁调用 API，使用防抖处理"
+          - "大量数据列表使用虚拟滚动或分页加载"
+          - "组件渲染优化，避免不必要的重新渲染"
+      - id: security-considerations
+        title: 安全考虑
+        instruction: 说明安全相关的考虑事项
+        type: bullet-list
+        examples:
+          - "表单提交前进行数据校验，防止恶意数据提交"
+          - "敏感操作需要二次确认，防止误操作"
+          - "API 调用需要错误处理，防止敏感信息泄露"
+
+  - id: reference-materials
+    title: 参考资料
+    instruction: 列出相关的参考资料，无需重复列举已在文档开头声明的内容
+    sections:
+      - id: design-prototypes
+        title: 设计原型
+        instruction: 从标准化需求文档中继承原型图链接和 UI 设计稿链接
+        type: bullet-list
+        optional: true
+        examples:
+          - "整体UI原型图: https://mastergo.com/file/xxx"
+          - "交互细节原型: https://yuque.com/xxx"
+      - id: api-docs
+        title: API 文档
+        instruction: 列出相关的 API 文档链接（如有）
+        type: bullet-list
+        optional: true
+        examples:
+          - "Apifox API 文档: https://apifox.xxx.com/xxx"
+          - "后端接口设计文档: https://yuque.com/xxx"
+      - id: related-docs
+        title: 相关文档
+        instruction: 列出其他相关文档（如有）
+        type: bullet-list
+        optional: true
+        examples:
+          - "后端技术方案: docs/backend-technical/{项目名称}-后端技术方案.md"
+          - "数据库设计文档: docs/database/{项目名称}-数据库设计.md"
+
+  - id: chapter-six-appendix
+    title: 六、附录
+    instruction: |
+      附录部分包含补充信息和纯后端改造 Epic 的说明
+    sections:
+      - id: backend-only-epics
+        title: 6.1 纯后端改造 Epic
+        instruction: |
+          列出所有识别为纯后端改造的 Epic（如果存在）
+          
+          每个 Epic 包含：
+          - Epic 概述（目标、涉及系统、改动级别）
+          - 前端工作说明（无需代码改动、确保接口调用、配合联调）
+          - 后端实现内容（列表说明）
+          - 验收标准（功能验收、性能验收）
+          - ⚠️ 人工审阅建议
+          
+          如果不存在纯后端改造的 Epic，此章节可省略。
+        optional: true
+        sections:
+          - id: backend-only-epic-spec
+            title: "EPIC-{{epic_number}}: {{epic_title}}"
+            repeatable: true
+            instruction: 为每个纯后端改造的 Epic 提供说明
+            sections:
+              - id: backend-epic-overview
+                title: Epic 概述
+                type: bullet-list
+                instruction: |
+                  使用列表格式说明：
+                  - 目标：Epic 的目标
+                  - 涉及系统：涉及的系统端
+                  - 前端改动级别：⚪ 纯后端改造（Backend Only）
+              - id: frontend-responsibility
+                title: 前端工作说明
+                type: bullet-list
+                instruction: |
+                  使用列表格式说明前端职责：
+                  - ✅ 无需代码改动：前端无需新增或修改任何代码
+                  - ✅ 确保接口调用：确保现有操作能正常触发后端接口
+                  - ✅ 配合联调测试：配合后端进行联调测试
+              - id: backend-implementation
+                title: 后端实现内容
+                type: numbered-list
+                instruction: 列出后端需要实现的功能点
+              - id: backend-epic-acceptance
+                title: 验收标准
+                instruction: 列出功能验收和性能验收标准
+                sections:
+                  - id: backend-functional-acceptance
+                    title: 功能验收
+                    type: bullet-list
+                  - id: backend-performance-acceptance
+                    title: 性能验收
+                    type: bullet-list
+                    optional: true
+              - id: review-notes
+                title: ⚠️ 人工审阅建议
+                type: bullet-list
+                instruction: |
+                  提醒人工审阅：
+                  - 请产品/后端确认该 Epic 是否确实无需前端参与
+                  - 如需前端配合（如添加状态展示、失败提示等），请调整改动级别并补充技术方案

@@ -1,0 +1,176 @@
+---
+description: HiWork Contractor Staff（承包商员工端）项目规范与架构说明，用于指导 AI 在 Staff 端进行技术选型、目录导航及钱包、合同、KYC 等业务模块的 PRD 拆解和编码
+globs:
+  - "apps/hiwork-contractor-staff/**"
+alwaysApply: false
+---
+
+# HiWork Contractor Staff 项目规范与架构说明
+
+## 项目概述
+
+> 通用 Contractor 前端技术栈 / 规范 / 质量红线见 `contractor-frontend-shared.mdc`，本文件聚焦当前端的版本、目录、业务模块与流程差异。
+
+**项目名称**: hiwork-contractor-staff  
+**项目类型**: Vue 3 企业级管理后台系统  
+**主要功能**: 面向承包商员工的任务管理平台  
+**技术栈**: Vue 3 + Element Plus + TypeScript + UnoCSS + Swiper
+
+## 技术栈
+
+### 核心框架
+- **Vue 3.5.13**: 使用 Composition API + `<script setup lang="ts">`
+- **TypeScript 5.8.3**: 严格模式，启用所有严格检查选项
+- **Vite 4.4.5**: 构建工具，支持 HMR 和代码分割
+- **Vue Router 4.5.0**: 路由管理器
+
+### UI 框架与组件库
+- **Element Plus 2.4.4**: UI 组件库
+- **UnoCSS 66.1.2**: 原子化 CSS
+- **@element-plus/icons-vue 2.1.0**: Element Plus 图标库
+- **vue-country-flag-next 2.3.2**: 国家旗帜图标
+- **swiper 11.0.3**: 轮播图组件
+- **@hiwork/components**: 共享组件库（workspace 依赖，提供业务组件和设计系统组件）
+
+### 状态管理与数据
+- **Pinia 2.1.6**: 状态管理，使用 Composition API 风格
+- **Axios 1.5.1**: HTTP 请求库
+- **dayjs 1.11.10**: 日期处理
+- **lodash 4.17.21**: 工具函数库
+- **qs 6.11.2**: URL 查询字符串解析
+- **crypto-js 4.2.0**: 加密工具
+- **node-forge 1.3.1**: 加解密工具
+- **js-base64 3.7.5**: Base64 编码
+
+### 国际化
+- **vue-i18n 9**: 国际化解决方案
+
+### 工具库
+- **@vueuse/core 10.4.1**: Vue 组合式工具库
+- **@vueuse/integrations 10.5.0**: VueUse 集成
+- **compressorjs 1.2.1**: 图片压缩
+- **screenfull 6.0.2**: 全屏 API 封装
+- **universal-cookie 6.1.1**: Cookie 管理
+
+### 开发工具
+- **vite-plugin-pages 0.31.0**: 基于文件系统的路由生成
+- **unplugin-auto-import 0.16.6**: 自动导入
+- **unplugin-vue-components 0.25.2**: 自动组件导入
+- **unplugin-element-plus 0.8.0**: Element Plus 自动导入
+- **unplugin-icons 0.17.0**: 图标自动导入
+- **vite-svg-loader 4.0.0**: SVG 加载器
+- **vite-plugin-sentry 1.4.0**: Sentry 插件
+- **less 4.2.0**: CSS 预处理器
+- **sass 1.79.3**: CSS 预处理器
+
+### 监控与性能
+- **@sentry/vue 10.5.0**: 错误监控和性能追踪
+- **@zh/perf 1.5.1**: 性能指标监控
+- **web-vitals 5.1.0**: Web 性能指标
+
+## 项目架构
+
+### 目录结构
+
+```
+apps/hiwork-contractor-staff/
+├── src/
+│   ├── api/                      # API 接口定义
+│   ├── assets/                   # 静态资源
+│   ├── common/                   # 公共工具
+│   │   └── useGlobelProperties.ts # 全局属性
+│   ├── components/               # 公共组件
+│   ├── directives/               # 指令
+│   │   └── index.ts              # 节流、trim 指令
+│   ├── languages/                # 国际化文案
+│   │   ├── module/               # 语言模块
+│   │   │   ├── en.ts             # 英文文案
+│   │   │   └── zh.ts             # 中文文案
+│   │   └── index.ts              # i18n 配置
+│   ├── layouts/                  # 布局组件
+│   │   ├── components/           # 布局子组件
+│   │   │   ├── main/             # 主内容区
+│   │   │   │   ├── components/   # 子组件
+│   │   │   │   │   ├── customerService.vue # 客服组件
+│   │   │   │   │   └── flowDialog.vue      # 流程对话框
+│   │   │   │   └── index.vue     # 主内容区组件
+│   │   │   └── menu/             # 菜单组件
+│   │   ├── LayoutClassic.vue     # 经典布局
+│   │   └── LayoutTwoCloums.vue  # 双栏布局
+│   ├── pages/                    # 页面（基于文件路由）
+│   │   ├── home/                 # 首页
+│   │   ├── kyc/                  # KYC认证
+│   │   ├── contract/             # 合同管理
+│   │   ├── wallet/               # 钱包管理
+│   │   ├── personal/             # 个人设置
+│   │   └── login/                # 登录注册
+│   ├── router/                   # 路由配置
+│   │   └── index.ts              # 路由设置
+│   ├── store/                    # Pinia 状态管理
+│   │   └── module/               # Store 模块
+│   │       ├── global.ts         # 全局状态
+│   │       └── keepAlive.ts      # 缓存状态
+│   ├── styles/                   # 样式文件
+│   │   ├── iconfont/             # 图标字体
+│   │   └── index.scss            # 全局样式
+│   ├── types/                    # TypeScript 类型定义
+│   ├── utils/                    # 工具函数
+│   ├── menu.ts                   # 菜单配置
+│   ├── App.vue                   # 根组件
+│   └── main.ts                   # 应用入口
+├── public/                       # 公共静态资源
+├── index.html                    # HTML 模板
+├── vite.config.mts               # Vite 配置
+├── tsconfig.json                 # TypeScript 配置
+├── uno.config.ts                 # UnoCSS 配置
+└── package.json                  # 依赖配置
+```
+
+### 核心架构模式
+
+1. **文件路由系统**: 使用 `vite-plugin-pages`，页面文件自动生成路由
+2. **布局系统**: 支持多布局（经典布局、双栏布局）
+3. **API 封装**: API 接口定义在 `src/api/` 目录下
+4. **状态管理**: Pinia 组合式写法，store 模块化（`src/store/module/`）
+5. **菜单配置**: 菜单配置在 `src/menu.ts` 中定义
+6. **国际化**: 使用 `vue-i18n`，文案在 `src/languages/module/` 目录下
+7. **Keep-Alive**: 使用 `keep-alive` 缓存页面组件，支持页面刷新
+
+## 业务模块说明
+
+### 核心业务模块
+
+#### 1. 首页 (`/home`)
+- **Banner**: 欢迎信息展示
+- **账户流程** (`AccountProcess`): 账户状态、流程进度、操作指引、配置提现方式
+- **钱包模块** (`Wallet`): 钱包余额展示
+- **合同模块** (`Contract`): 我的合同列表
+- **快捷入口** (`QuickEntry`): 快捷操作入口
+- **提现流程**: 提现步骤组件集成
+
+#### 2. KYC认证 (`/kyc`)
+- **认证流程** (`/kyc/index`): 分步认证（用户信息、地址信息、证件上传、步骤引导）
+- **认证结果** (`/kyc/resultInfo`): 认证结果信息展示
+
+#### 3. 合同管理 (`/contract`)
+- **合同列表** (`/contract/index`): 合同列表、状态筛选、查看详情
+- **合同详情** (`/contract/detail`): 合同详情查看
+- **合同签署** (`/contract/components/contractSign`): 合同签署组件
+
+#### 4. 钱包管理 (`/wallet`)
+- **钱包首页**: 多币种余额展示（Swiper滑动）、提现方式配置、提现按钮
+- **Tab切换**: 交易记录、提现记录、收款记录
+- **提现功能**: 提现对话框、提现配置、提现城市选择、提现方式管理
+- **交易记录**: 交易历史、筛选查询
+- **提现记录**: 提现历史、状态跟踪
+- **收款记录**: 收款历史记录
+
+#### 5. 个人设置 (`/personal`)
+- **个人信息**: 基础信息（头像、名称等）、账户信息（邮箱、密码更新）、地址信息（地址编辑）
+- **信息编辑**: 头像设置、基础信息编辑、邮箱更新、密码更新、地址编辑
+
+#### 6. 登录注册 (`/login`)
+- **登录** (`/login/index`): 账号密码登录、语言选择
+- **注册** (`/login/register`): 用户注册、协议确认
+- **忘记密码** (`/login/forget`): 密码找回
+- **协议组件**: 隐私协议、用户协议确认（多语言模板）

@@ -1,0 +1,429 @@
+---
+description: HiWork Global A（EOR 内部管理后台）项目规范与架构说明，用于指导 AI 在 A 端进行技术选型、目录导航、核心业务模块与关键流程相关的 PRD 拆解和编码
+globs:
+  - "apps/hiwork-global-a/**"
+alwaysApply: false
+---
+
+# HiWork Global A 项目规范与架构说明
+
+## 项目概述
+
+> 通用技术栈/规范/质量红线见 `eor-frontend-shared.mdc`；本文件聚焦 A 端特有版本、目录、模块/路由、流程与配置差异。
+
+**项目名称**: hiwork-global-a  
+**项目类型**: Vue 3 企业级管理后台系统  
+**主要功能**: EOR (Employer of Record) 企业管理平台，包含租户管理、企业管理、员工管理、薪酬管理、账单管理等核心业务模块
+
+## 技术栈
+
+### 核心框架
+- **Vue 3.5.14**: 使用 Composition API + `<script setup lang="ts">`
+- **TypeScript 5.4.2**: 严格模式，启用所有严格检查选项
+- **Vite 5.3.3**: 构建工具，支持 HMR 和代码分割
+- **Vue Router**: 基于 `vite-plugin-pages` 的文件路由系统
+
+### UI 框架与组件库
+- **Vuetify 3.10.10**: Material Design 组件库，支持主题定制
+- **@hiwork/components**: 共享组件库（包含业务组件和设计系统组件）
+  - 业务组件：EorForm、EorTable、PageContainer、DynamicForm、PlainField 等
+  - 设计系统组件：HiButton、HiModal、HiMessage、HiTable 等
+- **@mdi/font 7.4.47**: Material Design Icons
+- **vue-tabler-icons 2.21.0**: Tabler 图标库
+
+### 状态管理与数据
+- **Pinia 2.2.6**: 状态管理，使用 Composition API 风格
+- **Axios 1.7.7**: HTTP 请求库，封装在 `utils/request.ts` 和 `request/index.ts`
+- **store2 2.14.4**: 本地存储封装
+- **openapi-ts-request 1.9.2**: OpenAPI 类型和函数生成工具
+
+### 工具库
+- **dayjs 1.11.13**: 日期处理
+- **lodash-es 4.17.21**: 工具函数库
+- **@vuepic/vue-datepicker 11.0.1**: 日期选择器
+- **vuedraggable 4.1.0**: 拖拽功能
+- **@hiwork/utils**: 工具函数库（workspace 依赖，提供数据格式化、日期工具、API 类型定义等）
+- **@vueuse/core 14.0.0**: Vue 组合式工具库
+
+### 国际化
+- **@hiwork/yuling**: 内部国际化解决方案，使用 `$trans` 函数进行文案翻译
+- **Vuetify Locale**: 支持 `zhHans` 和 `en`
+
+### 开发工具
+- **vite-plugin-pages 0.32.3**: 基于文件系统的路由生成
+- **unplugin-vue-components 0.27.2**: 自动导入组件
+- **unplugin-fonts 1.1.1**: 字体自动加载
+- **@vitejs/plugin-legacy 5.4.3**: 浏览器兼容性支持
+- **sass 1.77.6**: CSS 预处理器
+
+### 监控与性能
+- **@sentry/vue 8.55.0**: 错误监控和性能追踪
+- **@zh/perf 5.0.4**: 性能指标监控
+- **web-vitals 5.1.0**: Web 性能指标
+
+### 其他
+- **@vue-office/pdf 2.0.2**: PDF 预览
+- **screenfull 6.0.2**: 全屏 API 封装
+- **@plugin-web-update-notification/vite 1.7.1**: 版本更新通知
+
+## 项目架构
+
+### 目录结构
+
+```
+apps/hiwork-global-a/
+├── src/
+│   ├── apis/                   # API 接口定义（openapi-ts-request 生成）
+│   │   ├── index.ts            # API 统一导出
+│   │   ├── types.ts            # API 类型定义
+│   │   ├── user.ts             # 用户相关 API
+│   │   ├── tenant.ts           # 租户相关 API
+│   │   ├── company.ts          # 企业相关 API
+│   │   ├── employee.ts         # 员工相关 API
+│   │   ├── duoyuyanfuwuframeworkxiangguanjiekou.ts  # 多语言相关 API
+│   │   └── ...                 # 其他业务模块 API
+│   ├── request/                # 请求封装
+│   │   └── index.ts            # Axios 实例和请求封装
+│   ├── assets/                 # 静态资源
+│   │   ├── icon/               # 图标资源
+│   │   └── menu/               # 菜单图标（激活/未激活状态）
+│   ├── components/             # 公共组件
+│   │   ├── companyAdd/         # 企业添加组件（包含 useCompanyAdd.ts hook）
+│   │   ├── confirmDialog/      # 确认对话框
+│   │   ├── copy/               # 复制组件
+│   │   ├── fileViewer/         # 文件预览组件
+│   │   ├── filterTable/        # 过滤表格组件
+│   │   ├── moreNum/            # 数字展示组件
+│   │   ├── switchBar/          # 切换栏组件
+│   │   ├── tenantPanel/        # 租户面板组件
+│   │   ├── versionCheck/       # 版本检查组件
+│   │   ├── formDialog.vue      # 表单对话框
+│   │   └── GlobalMessage.vue   # 全局消息组件
+│   ├── hooks/                  # 公共组合式函数
+│   │   └── useTable.ts         # 表格数据管理 hook
+│   ├── layouts/                # 布局组件
+│   │   ├── components/         # 布局子组件
+│   │   │   ├── headers/       # 头部组件
+│   │   │   ├── mains/         # 主内容区组件
+│   │   │   └── menus/         # 菜单组件
+│   │   ├── index.vue          # 布局入口（支持水平/垂直切换）
+│   │   ├── layout-horizontal.vue
+│   │   └── layout-vertical.vue
+│   ├── pages/                  # 页面（基于文件路由）
+│   │   ├── 403/               # 403 错误页
+│   │   ├── 404/               # 404 错误页
+│   │   ├── bill/              # 账单管理
+│   │   ├── company/           # 企业管理
+│   │   ├── config/            # 配置页面
+│   │   ├── expenseManage/    # 报销管理
+│   │   ├── exportRecord/     # 导出记录
+│   │   ├── feeManage/        # 费用管理
+│   │   ├── leaveManage/      # 请假管理
+│   │   ├── processTrace/      # 服务跟踪
+│   │   ├── salaryAccounting/ # 薪酬核算
+│   │   ├── salaryPayment/     # 薪酬发放
+│   │   ├── serviceArea/       # 服务地区
+│   │   ├── serviceProvider/   # 服务商
+│   │   ├── staffManage/       # 员工管理（EOR/直雇）
+│   │   ├── statisticalReport/ # 统计报告
+│   │   ├── systemConfig/      # 系统配置
+│   │   └── tenant/            # 租户管理
+│   ├── plugins/               # 插件配置
+│   │   ├── index.ts           # 插件统一注册
+│   │   ├── router.ts          # 路由配置（基于 vite-plugin-pages）
+│   │   ├── vuetify.ts         # Vuetify 配置
+│   │   ├── pinia.ts           # Pinia 配置
+│   │   ├── perfect-scrollbar.ts
+│   │   ├── i18n.ts            # 国际化配置（已迁移到 yuling）
+│   │   └── theme.scss         # 主题样式
+│   ├── services/              # 业务服务
+│   │   └── MessageService.ts  # 消息服务（全局消息提示）
+│   ├── stores/                # Pinia 状态管理
+│   │   ├── useGlobalStore.ts  # 全局状态（语言、布局、详情页ID）
+│   │   ├── useGlobalCache.ts  # 全局缓存
+│   │   └── user.ts            # 用户状态
+│   ├── types/                 # TypeScript 类型定义
+│   │   ├── config.ts
+│   │   ├── global.d.ts
+│   │   ├── index.d.ts
+│   │   └── vite-env.d.ts
+│   ├── utils/                 # 工具函数
+│   │   ├── axios.ts           # Axios 实例配置
+│   │   ├── request.ts         # 请求封装（支持 retCode 判断）
+│   │   ├── const.ts           # 常量定义
+│   │   ├── date.ts            # 日期工具
+│   │   ├── envv.ts            # 环境变量
+│   │   ├── getBrowserLang.ts  # 浏览器语言检测
+│   │   ├── localTime.ts       # 本地时间处理
+│   │   ├── permission.ts     # 权限工具（userPermissions）
+│   │   ├── route-menu.ts     # 路由菜单配置
+│   │   ├── tenant.ts         # 租户工具函数
+│   │   ├── useWaterMark.ts   # 水印工具
+│   │   ├── utils.ts          # 通用工具函数
+│   │   ├── vaildate.ts       # 表单验证
+│   │   └── index.ts          # 工具函数统一导出
+│   ├── App.vue               # 根组件
+│   └── main.ts               # 应用入口（Sentry、性能监控初始化）
+├── public/                   # 公共静态资源
+├── index.html                # HTML 模板
+├── vite.config.mts           # Vite 配置（chunk 分割、代理等）
+├── tsconfig.json             # TypeScript 配置（严格模式）
+├── package.json              # 依赖配置
+├── language.json             # 国际化文案（98KB，2543 行）
+└── yuling.json               # Yuling 配置
+```
+
+### 核心架构模式
+
+1. **文件路由系统**: 使用 `vite-plugin-pages`，页面文件自动生成路由
+2. **权限控制**: 路由创建前通过 `userPermissions` 过滤，菜单通过 `route-menu.ts` 配置
+3. **API 封装**: 
+   - 使用 `openapi-ts-request` 从 OpenAPI schema 生成 API 函数和类型
+   - API 函数在 `src/apis/` 目录下（如 `apiUserInfoUsingPost`）
+   - API 类型从 `@hiwork/utils` 导入（如 `ApiTypeEorA`）
+   - 请求封装在 `request/index.ts` 和 `utils/request.ts`
+4. **状态管理**: Pinia Composition API 风格，全局状态集中在 `stores/`
+5. **消息系统**: 全局消息服务 `MessageService`，统一错误/成功提示
+6. **国际化**: 使用 `@hiwork/yuling` 的 `$trans` 函数，文案存储在 `language.json`
+
+## 关键配置说明
+
+### Vite 配置要点
+- **开发服务器**: 端口 3001，支持 0.0.0.0 访问
+- **代理配置**: `/api` 代理到测试环境，`/51static/base/` 代理到静态资源服务器
+- **代码分割**: 已配置 chunk 分割策略（但当前已禁用手动分割，使用 Vite 自动处理）
+- **构建目标**: ES2022，支持 sourcemap（非开发环境）
+- **共享配置**: 使用 `@config/vite-config` 共享 Vite 配置
+
+### TypeScript 配置要点
+- **严格模式**: 启用所有严格检查（`strict: true`, `strictNullChecks`, `noImplicitAny` 等）
+- **路径别名**: `@/*` 映射到 `src/*`
+- **模块解析**: ESNext，Node 模块解析
+- **共享配置**: 使用 `@config/ts-config` 共享 TypeScript 配置
+
+### 环境变量
+- **环境判断**: 通过 `utils/envv.ts` 的 `getEnv()` 获取
+- **Sentry 环境**: 根据环境变量设置（test/production 等）
+
+## 开发工作流
+
+### 启动开发
+```bash
+pnpm dev          # 启动开发服务器（端口 3001）
+```
+
+### 构建
+```bash
+pnpm build         # 类型检查 + 构建
+pnpm build-prod     # 生产构建 + 上传 sourcemap
+pnpm build-test     # 测试环境构建
+```
+
+### API 生成
+```bash
+pnpm openapi       # 从 OpenAPI schema 生成 API 函数和类型
+```
+
+### 国际化
+```bash
+pnpm trans         # 运行 yuling 翻译
+pnpm rollback      # 回滚翻译
+```
+
+### 提交
+```bash
+pnpm commit        # 使用 commitlint 规范提交
+```
+
+## 依赖说明
+
+### 内部 Workspace 依赖
+- `@hiwork/components`: 共享组件库（包含业务组件和设计系统组件）
+  - 业务组件：EorForm、EorTable、PageContainer、DynamicForm 等
+  - 设计系统组件：HiButton、HiModal、HiMessage、HiTable 等
+- `@hiwork/yuling`: 国际化解决方案
+- `@hiwork/utils`: 工具函数库（提供数据格式化、日期工具、API 类型定义等）
+- `@config/vite-config`: 共享 Vite 配置
+
+### 外部依赖
+- `@hiwork/utils`: 外部包，提供 API 类型定义（如 `ApiTypeEorA`），不在 monorepo 中
+
+### 全局预设
+项目依赖 `window.__51__preset`，包含：
+- `useNProgress`: 路由进度条
+- `useSso`: SSO 单点登录
+- `useErrInterceptors`: 错误拦截器
+
+## 业务模块说明
+
+### 核心业务模块
+
+#### 1. 租户管理 (`/tenant`)
+- **列表**: 租户列表展示、搜索筛选
+- **创建**: 创建新租户
+- **详情**: 租户详情页，包含以下 Tab：
+  - **租户信息**: 基本信息展示和编辑
+  - **企业信息**: 关联企业列表
+  - **账号信息**: 账号管理
+  - **业务配置**: 业务相关配置
+  - **操作记录**: 操作历史记录
+
+#### 2. 企业管理 (`/company`)
+- **企业列表**: 
+  - 展示字段：企业ID、企业名称、国家/地区、已加入租户数、创建时间
+  - 功能：搜索筛选、导出功能
+- **企业详情**: 
+  - **企业信息**: 基本信息（国家/地区、企业名称、创建时间）、关联租户列表（租户ID、租户名称、是否为认证主体）
+  - **操作记录**: 操作时间、操作人、操作内容（当前功能已注释，暂不可用）
+
+#### 3. 员工管理 (`/staffManage`)
+- **EOR员工管理** (`/staffManage/EOR`):
+  - **列表**: 员工列表、筛选、批量操作
+  - **详情**: 个人/业务/费用/请假/操作记录 Tab
+  - **入职管理**: 员工入职流程管理
+  - **离职管理**: 员工离职流程管理（包含取消）
+  - **状态变更**: 员工状态变更
+  - **邀请**: 员工邀请功能
+- **直雇员工管理** (`/staffManage/direct`):
+  - **列表**: 直雇员工列表、详情查看
+  - **入/离职流程**: 直雇员工入离职流程管理
+
+#### 4. 服务跟踪 (`/processTrace`)
+- 入/离职流程进度跟踪
+- 流程节点详情查看
+- 签署/终止操作
+- 异常处理
+
+#### 5. 请假管理 (`/leaveManage`)
+- 请假申请
+- 审批流程
+- 假期余额/记录查看
+
+#### 6. 报销管理 (`/expenseManage`)
+- 报销申请
+- 报销明细
+- 审批流程
+- 取消操作
+- 报销记录
+
+#### 7. 统计报告 (`/statisticalReport`)
+- 节假日统计
+- 假期报表
+
+#### 8. 薪酬核算 (`/salaryAccounting`)
+- **核算批次列表**: 批次列表展示、详情查看
+- **创建流程**: 
+  - 步骤1：基本信息填写（国家/地区、我方服务主体、计薪周期、发薪日期、类型、备注）
+  - 步骤2：上传薪酬信息（下载模板、上传 Excel 文件，限制 200 条、30MB）
+  - 步骤3：薪酬数据校验（阻断类错误需修改，提示类错误需确认）
+  - 步骤4：检查提交（展示薪酬摘要信息，二次确认）
+  - 步骤5：创建完成（显示创建成功信息，发送邮件通知客户）
+- **终止**: 终止薪酬核算批次
+
+#### 9. 薪酬发放 (`/salaryPayment`)
+- 发放批次列表
+- 发放明细
+- 确认支付
+- 异常提示
+
+#### 10. 账单管理 (`/bill`)
+- **账单列表**: 账单列表展示、Tab 分类、搜索筛选
+- **创建流程**: 基本信息填写、费用项配置、账单预览、提交账单
+- **账单详情**: 账单基本信息、费用明细、收款账户信息
+- **确认到账**: 核实账单信息、录入到账金额、上传到账凭证、完成确认
+- **支付历史**: 账单支付历史记录
+
+#### 11. 导出记录 (`/exportRecord`)
+- 导出任务列表
+- 进度/结果下载
+- 历史查询
+
+#### 12. 服务商管理 (`/serviceProvider`)
+- 服务商列表/详情
+- 服务区域配置
+- 费用/支付配置
+
+#### 13. 系统配置 (`/systemConfig`)
+- 薪酬/员工/费用/账单/假期字段配置
+- 费类型管理
+
+#### 14. 服务地区管理 (`/serviceArea`)
+- 地区基础配置
+- 薪酬配置
+- 节假日/工作日历
+- 流程配置
+
+#### 15. 费用管理 (`/feeManage`)
+- 费用配置
+- 费率/模板管理
+
+#### 16. 通用配置 (`/config`)
+- 系统/语言配置等通用设置
+- 多语言管理（API: `duoyuyanfuwuframeworkxiangguanjiekou.ts`）
+
+## 核心业务流程
+
+### 1. 账单创建流程
+
+**流程目标**: 创建账单并生成 Invoice 文件
+
+**触发入口**: A端账单管理 → 创建账单（`/bill/create`）
+
+**关键参与系统**: EOR A端、后端服务、文件服务
+
+**主要数据对象**: 账单基本信息（IBillForm）、费用项、税项、收款账户、合同编号
+
+**核心流程步骤**:
+
+1. **基本信息填写** - 填写租户、付款方、出账主体、账单类型、合同编号、出账日期、币种等
+2. **账单费用项配置** - 配置费用项、税项、上传账单明细（押金账单可选）、备注信息
+3. **账单预览** - 预览账单内容，包括盖章、合同编号等
+4. **提交账单** - 调用 `postApiInvoiceAddOrUpdate` 提交账单，生成 Invoice 文件
+
+**关键 API**:
+- `postApiInvoiceAddOrUpdate` - 创建或更新账单
+- `postApiInvoiceGetContractNumber` - 获取合同编号
+- `postApiInvoiceGetSignImage` - 获取签章图片
+
+### 2. 薪酬核算创建流程
+
+**流程目标**: 手动创建薪酬核算批次，完成薪酬数据上传、校验和提交
+
+**触发入口**: A端薪酬核算 → 创建薪酬核算（`/salaryAccounting/create`）
+
+**关键参与系统**: EOR A端、后端服务
+
+**主要数据对象**: 薪酬核算基本信息（IBasicInfo）、薪酬明细数据、校验结果
+
+**核心流程步骤**:
+
+1. **基本信息填写** - 填写国家/地区、我方服务主体、计薪周期、发薪日期、类型、备注
+2. **上传薪酬信息** - 调用 `postApiSalaryCalculationExportTemplate` 下载模板，上传 Excel 文件（限制 200 条、30MB）
+3. **薪酬数据校验** - 校验阻断类错误（需修改）和提示类错误（需确认），展示校验结果
+4. **检查提交** - 展示薪酬摘要信息，二次确认后提交
+5. **创建完成** - 显示创建成功信息，发送邮件通知客户
+
+**关键 API**:
+- `postApiSalaryCalculationExportTemplate` - 导出薪酬核算模板
+
+### 3. 账单确认到账流程
+
+**流程目标**: A端确认账单到账，更新账单状态和资金入账记录
+
+**触发入口**: A端账单详情 → 确认到账（账单状态为"已出账"）
+
+**关键参与系统**: EOR A端、后端服务
+
+**主要数据对象**: 账单信息、收款账户、到账金额、到账凭证
+
+**核心流程步骤**:
+
+1. **核实账单信息** - 查看账单基本信息、费用明细、收款账户信息
+2. **录入到账金额** - 填写收款银行账号（下拉选择）、收款日期、本次到账金额、银行流水号
+3. **上传到账凭证** - 上传资金到账凭证文件
+4. **完成确认** - 提交确认，更新账单状态为"已到账"，记录资金入账信息
+
+### 权限系统
+- 权限存储在 `localStorage` 的 `userInfo.permissionsList` 中
+- 路由和菜单通过 `utils/permission.ts` 的 `userPermissions` 进行过滤
+- 权限格式: `eor:tenant`, `eor:company`, `eor:employeeManagement` 等

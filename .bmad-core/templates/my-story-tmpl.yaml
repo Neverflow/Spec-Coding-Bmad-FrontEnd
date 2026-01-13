@@ -1,0 +1,446 @@
+# <!-- Powered by BMAD™ Core -->
+# 前端 Story 模板 - 专为 Brownfield 前端开发设计，融入前端规范
+template:
+  id: my-story-template-v1
+  name: Frontend Story Document
+  version: 1.0
+  output:
+    format: markdown
+    filename: docs/stories/{{epic_num}}.{{story_num}}.{{story_title_short}}.md
+    title: "Story {{epic_num}}.{{story_num}}: {{story_title}}"
+
+workflow:
+  mode: non-interactive
+  prerequisite:
+    document: docs/front-technical/{{project_name}}-前端技术方案-local.md
+    required_status: Approved
+    api_status: Approved
+    error_message: "错误：技术方案文档不存在或状态不是 Approved（Status: Approved, API Status: Approved）。请先完成技术方案并审核通过。"
+  epic_source:
+    instruction: |
+      Story 必须从技术方案文档（docs/front-technical/{项目名称}-前端技术方案-local.md）的 Epic 详细设计章节（第三章）中提取信息。
+      技术方案文档包含：
+      - Epic 概述（技术目标、UI 参考、本地图片路径）
+      - 前端改动说明（改动类型、关键改动点）
+      - 实施方案（代码示例、接口调用调整、影响范围）
+      - 验收标准（功能验收、交互验收）
+      - Epic 依赖关系（2.2节）
+      
+      ⚠️ CRITICAL: 必须使用带 -local 后缀的技术方案文档，因为其中包含本地图片路径。
+
+agent_config:
+  editable_sections:
+    - Status
+    - Story
+    - Acceptance Criteria
+    - Implementation Tasks
+    - Dev Notes
+    - Testing Notes
+    - Change Log
+
+sections:
+  - id: story-header
+    title: Story 基本信息
+    sections:
+      - id: story-id
+        title: Story ID
+        template: "Story {{epic_num}}.{{story_num}}"
+      - id: story-title
+        title: Story 标题
+        template: "{{story_title}}"
+      - id: source-epic
+        title: 来源 Epic
+        instruction: 记录该 Story 来源的技术方案文档和 Epic 编号
+        template: "docs/front-technical/{{project_name}}-前端技术方案-local.md - Epic {{epic_num}}"
+      - id: status
+        title: 状态
+        type: choice
+        choices: [Draft, Approved, InProgress, Review, Done]
+        instruction: |
+          选择 Story 的当前状态
+          
+          状态说明：
+          - Draft: 草稿状态，Story 正在编写中
+          - Approved: 已审核通过，可以开始开发
+          - InProgress: 开发进行中
+          - Review: 开发完成，等待 Review
+          - Done: 已完成并通过验收
+          
+          工作流程：
+          1. my-sm-frontend 生成 Story，初始状态为 Draft（接口信息已从技术方案中提取）
+          2. 人工审核 Story 内容后修改为 Approved
+          3. dev agent 开始开发
+        template: "**Status**: Draft"
+        owner: scrum-master
+        editors: [scrum-master, dev-agent]
+      - id: priority
+        title: 优先级
+        type: choice
+        choices: [P0, P1, P2]
+        instruction: 选择优先级
+      - id: epic-reference
+        title: 所属 Epic
+        template: "Epic {{epic_num}}: {{epic_title}}"
+      - id: estimated-time
+        title: 预估时间
+        instruction: 开发时间预估（小时）
+        template: "{{estimated_hours}} 小时"
+
+  - id: story-description
+    title: Story 描述
+    sections:
+      - id: user-story
+        title: 用户故事
+        type: template-text
+        template: |
+          **As a** {{role}},
+          **I want** {{action}},
+          **so that** {{benefit}}
+        instruction: 使用标准的用户故事格式
+        elicit: false
+        owner: scrum-master
+        editors: [scrum-master]
+      
+      - id: prototype-links
+        title: 原型图链接
+        instruction: |
+          从技术方案文档（-local.md 版本）中提取该 Story 相关的原型图链接。
+          
+          ⚠️ CRITICAL - 图片处理要求：
+          1. 技术方案中的图片已替换为本地路径（如 `../front-technical-images/xxx.png`），必须使用本地路径
+          2. 生成 Story 时必须读取并理解图片内容（使用 read_file 工具读取图片文件）
+          3. 在 Story 中保留完整的本地图片路径和标题
+          4. 格式示例：![](../front-technical-images/xxx.png "原型图标题")
+          
+          ⚠️ CRITICAL - 开发人员必读：
+          这些原型图是页面设计的准确参考，开发时必须严格遵守原型图的设计
+        type: bullet-list
+        optional: true
+        examples:
+          - "![](../front-technical-images/1766323780035-04792b2d-6f1f-478a-aecf-72f5bad940ef.png \"账单列表-待创建tab\")"
+          - "![](../front-technical-images/1765784521660-586e4347-79f3-43c6-9d42-112ccec3c650.png \"账单详情页-老样式\")"
+      
+      - id: context
+        title: 上下文说明
+        instruction: |
+          提供该 Story 的上下文信息，帮助开发人员理解背景。
+          
+          必须包含以下内容：
+          1. **业务背景**：为什么需要这个功能、业务场景是什么
+          2. **技术背景**：基于现有代码的哪些部分进行扩展、复用了哪些现有功能
+          3. **依赖关系**：如果依赖其他 Story 或其他 Epic 的功能，必须明确说明：
+             - 依赖哪些 Story（Story ID 和功能说明）
+             - 依赖哪些 Epic（Epic 编号和功能说明）
+             - 依赖的具体内容（如：复用某个组件、使用某个枚举值、依赖某个 API 接口等）
+             - 确保开发人员了解需要先完成哪些功能才能开始当前 Story 的开发
+          4. **与其他功能的关系**：与其他功能模块的交互关系、数据流转等
+        type: paragraphs
+        elicit: false
+
+  - id: acceptance-criteria
+    title: 验收标准
+    type: numbered-list
+    instruction: |
+      从技术方案文档的 Epic 详细设计章节中提取并细化该 Story 的验收标准。
+      
+      ⚠️ CRITICAL: 验收标准必须基于技术方案文档中的"验收标准"章节，包括：
+      - 功能验收标准（从技术方案的"功能验收"部分提取）
+      - 交互验收标准（从技术方案的"交互验收"部分提取）
+      
+      要求：
+      - 每个验收标准应该清晰、具体、可测试
+      - 使用 AC1、AC2、AC3... 编号
+      - 如果 Story 是 Epic 拆分的一部分，需要将 Epic 的验收标准细化到 Story 级别
+    elicit: false
+    owner: scrum-master
+    editors: [scrum-master]
+    examples:
+      - "AC1: 项目列表页面正确展示所有项目，表头包含：项目ID、项目名称、源语言、目标语言、状态、创建时间"
+      - "AC2: 分页功能正常工作，默认每页20条数据，显示总条数，支持跳页"
+      - "AC3: 筛选功能正常工作，支持按项目ID、项目名称、状态筛选，点击查询后列表更新"
+
+  - id: implementation-tasks
+    title: 实现任务
+    instruction: |
+      将 Story 拆分为具体的实现任务和子任务。
+      
+      ⚠️ CRITICAL: 实现任务必须基于技术方案文档中的"实施方案"章节，包括：
+      - 技术方案中提供的代码示例和实现思路
+      - 接口调用调整说明
+      - 文件级别的改动说明（具体到文件、函数、组件）
+      - 影响范围说明
+      
+      任务要求：
+      - 任务应该清晰、可操作、有明确的完成标准
+      - 任务应该引用对应的验收标准编号（如 AC1）
+      - 任务应该引用技术方案中的实施方案细节
+      - 如果依赖其他 Story 的功能，必须在任务中明确说明（如：复用 Story 1.1 中的 tab 配置）
+    type: bullet-list
+    elicit: false
+    owner: scrum-master
+    editors: [scrum-master, dev-agent]
+    template: |
+      - [ ] 任务 1: 创建页面组件和路由配置
+        - [ ] 创建 src/views/xxx/XxxList.vue 组件
+        - [ ] 在 src/router/index.ts 中添加路由配置
+        - [ ] 测试路由跳转是否正常
+      
+      - [ ] 任务 2: 实现数据展示（AC1）
+        - [ ] 定义数据类型（TypeScript interface）
+        - [ ] 实现 ElTable 表格组件，配置表头
+        - [ ] 调用 API 获取数据并展示
+        - [ ] 处理 loading 和 error 状态
+      
+      - [ ] 任务 3: 实现分页功能（AC2）
+        - [ ] 添加 ElPagination 组件
+        - [ ] 实现分页参数传递和数据刷新
+        - [ ] 测试分页功能
+      
+      - [ ] 任务 4: 实现筛选功能（AC3）
+        - [ ] 创建筛选表单（ElForm + ElInput + ElSelect）
+        - [ ] 实现查询和重置按钮
+        - [ ] 实现筛选参数传递和数据刷新
+        - [ ] 测试筛选功能
+      
+      - [ ] 任务 5: 处理边界情况
+        - [ ] 实现数据为空时的缺省页
+        - [ ] 实现加载失败时的错误提示和重试
+        - [ ] 测试边界情况
+
+  - id: dev-notes
+    title: 开发指南
+    instruction: |
+      提供详细的开发指南，帮助开发人员（包括 Dev Agent）准确实现该 Story。
+      
+      ⚠️ CRITICAL 要求：
+      1. **基于技术方案**：开发指南必须基于技术方案文档中的"实施方案"章节，包括代码示例、接口调用调整、影响范围等
+      2. **本地图片读取**：如果该 Story 包含原型图链接（本地图片路径），必须明确提示开发人员读取这些本地图片进行参考
+      3. **依赖关系说明**：如果依赖其他 Story 或其他 Epic 的功能，必须在开发指南中说明如何复用或依赖这些功能
+      4. **原型图设计**：如果该 Story 包含原型图链接，必须在此部分明确强调严格遵守原型图设计
+    elicit: false
+    owner: scrum-master
+    editors: [scrum-master]
+    sections:
+      - id: prototype-design-requirement
+        title: ⚠️ 原型图设计要求（CRITICAL）
+        instruction: |
+          如果该 Story 包含原型图链接，必须添加此部分，明确提示开发人员严格按照原型图还原。
+          技术方案中的图片已替换为本地路径，开发时必须读取这些本地图片进行参考。
+          如果没有原型图，可以省略此部分
+        type: template-text
+        optional: true
+        template: |
+          **🎨 务必严格按照原型图进行页面设计还原**
+          
+          本 Story 包含设计原型图（见上方"原型图链接"部分），图片已存储在本地 `docs/front-technical-images/` 目录。
+          开发时必须：
+          
+          1. **读取本地原型图**
+             - 使用 read_file 工具读取 Story 中引用的所有本地图片文件
+             - 仔细查看图片内容，理解设计细节和交互要求
+             - 图片路径格式：`../front-technical-images/xxx.png`
+          
+          2. **严格遵守原型图的布局结构**
+             - 页面整体布局必须与原型图一致
+             - 组件位置、间距、对齐方式必须与原型图一致
+             - 不要随意调整或优化布局，除非有明确说明
+          
+          3. **严格遵守原型图的视觉设计**
+             - 按钮样式、颜色、大小必须与原型图一致
+             - 表格样式、表头、列宽必须与原型图一致
+             - 字体大小、颜色、粗细必须与原型图一致
+             - 图标、间距、边距必须与原型图一致
+          
+          4. **严格遵守原型图的交互行为**
+             - 用户操作流程必须与原型图标注一致
+             - 弹窗、提示、反馈必须与原型图标注一致
+             - 状态变化、数据展示必须与原型图标注一致
+          
+          5. **开发验收标准**
+             - 完成开发后，必须将实现的页面与原型图进行逐一对比
+             - 确保页面在视觉上与原型图高度一致（允许合理的浏览器差异）
+             - 如发现原型图与需求文档有冲突，优先遵循原型图
+          
+          ⚠️ **重要提醒**：原型图是设计师精心设计的结果，反映了产品的 UX 要求和品牌形象。
+          请务必尊重设计稿，不要凭主观判断修改设计。
+      
+      - id: implementation-examples
+        title: 实施示例代码（伪代码参考）
+        instruction: |
+          从技术方案文档的"实施方案"章节中提取代码示例。
+          这些代码示例是技术方案详细分析后的产物，提供了具体的实现思路和代码结构。
+          
+          ⚠️ CRITICAL: 这些代码是伪代码，仅作实现参考，不是最终实现代码。
+          开发时需要：
+          1. 参考这些代码的结构和思路
+          2. 根据实际代码库的架构和规范进行调整
+          3. 不要直接复制粘贴，需要理解后重新实现
+          4. 确保代码符合项目规范和最佳实践
+        type: code-block
+        optional: true
+        language: typescript
+        template: |
+          ```typescript
+          // 伪代码示例 - 仅作实现参考，请根据实际代码库调整
+          {{implementation_code_examples}}
+          ```
+      
+      - id: code-standards
+        title: 代码规范要求
+        instruction: 引用项目前端开发规范，不用给出具体的代码示例
+        template: |
+          请严格遵守项目前端开发规范要求（.cursor/rules/front.mdc）
+
+  - id: testing-notes
+    title: 测试指南
+    instruction: 说明该 Story 的测试要求和测试点
+    owner: scrum-master
+    editors: [scrum-master]
+    sections:
+      - id: testing-requirements
+        title: 测试要求
+        instruction: 说明测试的要求和标准
+        template: |
+          **测试类型**: {{test_types}}（如：功能测试、边界测试、兼容性测试）
+          **测试环境**: {{test_env}}（如：本地开发环境、测试环境）
+          **浏览器兼容性**: Chrome、Firefox、Safari、Edge 最新两个版本
+          **分辨率**: 最小支持 1366x768
+      
+      - id: test-cases
+        title: 测试用例
+        instruction: 列出主要的测试用例
+        type: bullet-list
+        examples:
+          - "测试用例 1: 验证列表数据正确展示"
+          - "测试用例 2: 验证分页功能正常工作"
+          - "测试用例 3: 验证筛选功能正常工作"
+          - "测试用例 4: 验证数据为空时显示缺省页"
+          - "测试用例 5: 验证加载失败时显示错误提示"
+      
+      - id: manual-testing-steps
+        title: 手动测试步骤
+        instruction: 提供详细的手动测试步骤
+        type: numbered-list
+        examples:
+          - "步骤 1: 打开浏览器，访问 http://localhost:5173/projects"
+          - "步骤 2: 验证页面正确展示，表头包含所有必要字段"
+          - "步骤 3: 验证数据正确展示，与后端返回数据一致"
+          - "步骤 4: 点击分页按钮，验证页面跳转和数据刷新"
+          - "步骤 5: 输入筛选条件，点击查询，验证筛选结果正确"
+          - "步骤 6: 模拟网络错误（关闭后端），验证错误提示"
+
+  - id: definition-of-done
+    title: 完成标准（DoD）
+    instruction: 定义该 Story 完成的标准
+    type: checklist
+    items:
+      - 所有实现任务都已完成并打勾
+      - 所有验收标准都已满足并验证通过
+      - 代码符合项目前端规范（.cursor/rules/front.mdc）
+      - 无 ESLint 和 TypeScript 错误
+      - 代码已添加必要注释
+      - 所有测试用例都已通过
+      - 边界情况都已处理并测试
+      - 浏览器兼容性测试通过
+      - UI 与设计稿一致（如有设计稿）
+      - 代码已提交到版本控制系统
+      - Story 状态已更新为 Done
+
+  - id: api-integration
+    title: 接口信息
+    instruction: |
+      该部分包含该 Story 需要使用的接口信息。
+      
+      ⚠️ CRITICAL: 接口信息已在前端技术方案阶段完成分析，Story 生成时会从技术方案文档的对应 Epic 章节中提取接口信息。
+      
+      工作流程：
+      1. my-sm-frontend 生成 Story 时，从技术方案文档的对应 Epic 章节中提取接口信息
+      2. 接口信息包括：接口 URL、请求方法、请求参数、响应数据结构等
+      3. dev agent 开发时，参考 Story 中的接口信息进行实现
+    owner: scrum-master
+    editors: [scrum-master]
+    sections:
+      - id: api-urls
+        title: 相关接口列表
+        instruction: |
+          从技术方案文档的对应 Epic 章节中提取该 Story 需要调用的接口信息。
+          列出该 Story 需要调用的所有接口。
+          
+          格式：[HTTP方法] 接口路径 - 接口说明
+        type: bullet-list
+        optional: true
+        examples:
+          - "POST /api/invoice/page - 查询账单列表"
+          - "POST /api/invoice/detail - 查询账单详情"
+      
+      - id: dev-agent-instruction
+        title: Dev Agent 开发提示
+        instruction: |
+          提示 dev agent 在开发时参考 Story 中的接口信息
+        type: template-text
+        template: |
+          **🔌 接口集成说明**
+          
+          本 Story 的接口信息已在前端技术方案阶段完成分析，包含在 Story 文档中（见上方"相关接口列表"）。
+          
+          开发时必须：
+          1. **参考 Story 中的接口信息**
+             - Story 文档中包含接口 URL、请求方法、参数说明等信息
+             - 参考技术方案文档中对应 Epic 章节的详细接口定义
+             - 确保接口调用参数和返回值处理正确
+          
+          2. **严格按照接口定义实现**
+             - TypeScript 类型定义必须与接口响应结构一致
+             - API 调用参数必须与接口要求一致
+             - 错误处理必须覆盖接口文档中定义的所有错误码
+          
+          3. **接口变更处理**
+             - 如发现接口定义与需求不符，及时与后端沟通
+             - 如接口定义有更新，更新技术方案文档和 Story 文档中的接口信息
+
+  - id: dependencies
+    title: 依赖关系
+    instruction: |
+      说明该 Story 的依赖关系，确保开发人员了解前置条件和上下文。
+      
+      CRITICAL: 如果 Story 依赖其他 Story 或其他 Epic 下的 Story 功能，必须详细描述：
+      1. 列出所有依赖的 Story ID 和功能说明
+      2. 列出所有依赖的 Epic 编号和功能说明
+      3. 说明依赖的具体内容（如：复用某个组件、使用某个枚举值、依赖某个 API 接口等）
+      4. 确保开发人员能够理解需要先完成哪些功能才能开始当前 Story 的开发
+    sections:
+      - id: depends-on-epics
+        title: 依赖的 Epic
+        instruction: |
+          该 Story 依赖哪些其他 Epic 的功能。
+          格式：Epic 编号 - 功能说明 - 依赖的具体内容
+          示例：EPIC-7 账单状态管理优化 - 定义了新的状态枚举（待创建、已作废）- 本 Story 需要使用 InvoiceTabEnum.PENDING_CREATION 枚举值
+        type: bullet-list
+        optional: true
+        examples:
+          - "EPIC-7 账单状态管理优化 - 定义了新的状态枚举（待创建、已作废）- 本 Story 需要使用 InvoiceTabEnum.PENDING_CREATION 枚举值"
+          - "EPIC-8 租户企业管理优化 - 调整了租户企业信息维护方式 - 本 Story 创建账单时需要调用新的接口获取企业信息"
+      - id: depends-on-stories
+        title: 依赖的 Story
+        instruction: |
+          该 Story 依赖哪些其他 Story 的功能。
+          格式：Story ID - 功能说明 - 依赖的具体内容
+          示例：Story 1.1 账单列表-待创建tab管理 - 提供了待创建 tab 配置和字段定义 - 本 Story 需要复用该 tab 配置中的 invoiceTabEnum 值
+        type: bullet-list
+        optional: true
+        examples:
+          - "Story 1.1 账单列表-待创建tab管理 - 提供了待创建 tab 配置和字段定义 - 本 Story 需要复用该 tab 配置中的 invoiceTabEnum 值"
+          - "Story 4.1 账单创建-基础信息预填 - 实现了从待创建账单预填基础信息的逻辑 - 本 Story 需要复用该预填逻辑"
+      - id: blocks-stories
+        title: 阻塞的 Story
+        instruction: 哪些 Story 依赖该 Story（可选，用于了解影响范围）
+        type: bullet-list
+        optional: true
+
+  - id: change-log
+    title: 变更记录
+    type: table
+    columns: [日期, 版本, 说明, 作者]
+    instruction: 跟踪 Story 文档的变更
+    owner: scrum-master
+    editors: [scrum-master, dev-agent, qa-agent]

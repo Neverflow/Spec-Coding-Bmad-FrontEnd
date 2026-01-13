@@ -1,0 +1,411 @@
+---
+description: HiWork Lib Policy（全球人力政策库）项目规范与架构说明，用于指导 AI 在政策库前端进行技术选型、目录导航及智能问答与文章检索等模块的 PRD 拆解和编码
+globs:
+  - "apps/hiwork-lib-policy/**"
+alwaysApply: false
+---
+
+# HiWork Lib Policy 项目规范与架构说明
+
+## 项目概述
+
+**项目名称**: hiwork-lib-policy  
+**项目类型**: Nuxt 3 SSR 政策库展示与智能助手系统  
+**主要功能**: 提供全球用工政策库浏览、搜索、智能问答、文章详情展示、收藏等功能的公开网站
+
+## 技术栈
+
+### 核心框架
+- **Nuxt 3.17.4**: 基于 Vue 3 的全栈框架，支持 SSR
+- **Vue 3.5.14**: 使用 Composition API + `<script setup lang="ts">`
+- **TypeScript**: 严格模式，启用所有严格检查选项
+- **Vue Router 4.5.1**: Nuxt 自动生成的文件路由系统
+
+### UI 框架与组件库
+- **Vuetify 3**: Material Design 组件库，通过 `vite-plugin-vuetify` 集成
+- **@hiwork/components**: 内部组件库（workspace:*）
+- **@mdi/font**: Material Design Icons（通过 Vuetify 自动引入）
+
+### 状态管理与数据
+- **Pinia 3.0.3**: 状态管理，使用 `@pinia/nuxt` 模块
+- **Axios 1.10.0**: HTTP 请求库，封装在 `api/axios.ts`
+- **store2 2.14.4**: 本地存储封装
+
+### 富文本与 Markdown
+- **@tiptap/core 3.4.1**: 富文本编辑器核心
+- **@tiptap/vue-3 3.4.1**: Vue 3 适配
+- **@tiptap/starter-kit 3.4.1**: 基础功能包
+- **marked 15.0.12**: Markdown 解析
+- **dompurify 3.2.6**: HTML 净化
+
+### 工具库
+- **dayjs 1.11.13**: 日期处理
+- **@vueuse/core 13.4.0**: Vue 组合式工具库
+- **@microsoft/fetch-event-source 2.0.1**: SSE 流式请求
+
+### 国际化
+- **@hiwork/yuling**: 内部国际化解决方案（workspace:*）
+
+### 开发/构建工具
+- **vite-plugin-vuetify 2.1.0**: Vuetify 自动导入和样式处理
+- **@nuxtjs/sitemap 7.4.3**: 站点地图生成
+
+### 监控与性能
+- **@sentry/nuxt 10.8.0**: 错误监控和性能追踪（生产环境）
+- **@zh/perf 5.0.4**: 性能指标监控
+- **web-vitals 5.1.0**: Web 性能指标
+
+### 其他
+- **ress 5.0.2**: CSS 重置样式
+- **is-hotkey 0.2.0**: 快捷键处理
+
+## 项目架构
+
+### 目录结构
+
+```
+apps/hiwork-lib-policy/
+├── api/                        # API 接口定义
+│   ├── axios.ts                # Axios 实例配置
+│   ├── enum.ts                 # 枚举定义
+│   ├── index.ts                # API 统一导出
+│   └── lib.ts                  # API 服务封装
+├── assets/                     # 静态资源
+│   ├── *.png, *.gif, *.svg    # 图片资源
+│   ├── normaliza.css           # 样式重置
+│   └── reset.css               # 样式重置
+├── components/                 # 公共组件
+│   ├── client/                 # 客户端组件
+│   │   ├── AiEditor/           # AI 编辑器组件
+│   │   ├── dialog.vue          # 对话框
+│   │   ├── globalMessage.vue   # 全局消息
+│   │   ├── loadding.vue        # 加载组件
+│   │   └── needLogin.vue       # 登录提示
+│   ├── articleList.vue         # 文章列表
+│   ├── bottomSheets/           # 底部抽屉
+│   ├── collect/                # 收藏组件
+│   ├── copy/                   # 复制组件
+│   ├── infiniteScroll/         # 无限滚动
+│   ├── MarkdownRenderer.vue    # Markdown 渲染
+│   ├── nationCard.vue          # 国家卡片
+│   ├── pageLoading.vue         # 页面加载
+│   ├── scrollTop/              # 返回顶部
+│   ├── sortBtns.vue            # 排序按钮
+│   └── ThinkingAnimation.vue   # 思考动画
+├── composables/                # 组合式函数
+│   └── hooks.ts                # 公共 hooks
+├── layouts/                    # 布局组件
+│   └── default.vue             # 默认布局
+├── pages/                      # 页面（自动路由）
+│   ├── 404.vue                 # 404 页面
+│   ├── index.vue               # 首页
+│   ├── area-detail/            # 地区详情
+│   │   └── [id].vue
+│   ├── article-detail/         # 文章详情
+│   │   └── [moduleType]/
+│   │       └── [id].vue
+│   ├── favorites/              # 收藏页
+│   │   └── index.vue
+│   ├── intelligentAssistant/  # 智能助手
+│   │   └── index.vue
+│   └── search-article/         # 文章搜索
+│       └── index.vue
+├── plugins/                    # Nuxt 插件
+│   ├── 00.inject-env.ts        # 环境变量注入
+│   ├── error-handler.ts        # 错误处理
+│   ├── performance-monitor.client.ts  # 性能监控
+│   └── vuetify.ts              # Vuetify 配置
+├── server/                     # 服务端代码
+│   └── api/                    # 服务端 API
+│       └── __sitemap__/
+│           └── seo.ts          # SEO 站点地图
+├── services/                   # 服务层
+│   └── MessageService.ts       # 消息服务
+├── stores/                     # Pinia 状态管理
+│   ├── pinia.ts                # Pinia 实例
+│   └── useGlobalCache.ts       # 全局缓存
+├── style/                      # 全局样式
+│   ├── global.scss             # 全局样式
+│   ├── var.scss                # 变量定义
+│   └── vuetify-theme.scss      # Vuetify 主题
+├── utils/                      # 工具函数
+│   ├── index.ts                # 工具函数导出
+│   ├── init.ts                 # 初始化
+│   ├── isLogin.ts              # 登录判断
+│   ├── login.ts                # 登录相关
+│   ├── renderMarkdown.ts       # Markdown 渲染
+│   ├── sse.ts                  # SSE 工具
+│   ├── store.ts                # 存储工具
+│   └── vaildate.ts             # 验证工具
+├── app.vue                     # 根组件
+├── nuxt.config.ts              # Nuxt 配置
+├── tsconfig.json               # TypeScript 配置
+├── sentry.client.config.ts     # Sentry 客户端配置
+└── sentry.server.config.ts     # Sentry 服务端配置
+```
+
+### 核心架构模式
+
+1. **文件路由系统**: Nuxt 3 自动基于 `pages/` 目录生成路由，支持动态路由 `[id].vue`
+2. **SSR 渲染**: 启用 `ssr: true`，支持服务端渲染和客户端水合
+3. **SSO 登录**: 通过 URL 参数 `ticket` 进行单点登录，支持 token 自动登录
+4. **API 封装**: 统一通过 `@hiwork/utils` 的 `getService` 生成 API 服务
+5. **状态管理**: 使用 Pinia 管理全局状态（用户信息、登录提示等）
+6. **SEO 优化**: 使用 `useSeoMeta` 和 `@nuxtjs/sitemap` 进行 SEO 配置
+7. **数据获取**: 使用 `useAsyncData` 进行服务端数据预取
+
+## 关键配置说明
+
+### Nuxt 配置要点
+- **SSR 模式**: 启用 `ssr: true`，支持服务端渲染
+- **开发服务器**: 端口默认（3000），支持 `0.0.0.0` 访问
+- **代理配置**: `/api` 代理到 `https://test-lib.hiworkglobal.com/api/`（开发环境）
+- **代码分割**: 手动配置 chunk 分割（vuetify、vueuse、markdown、vendor）
+- **构建目标**: 生产环境启用压缩和 sourcemap（隐藏式，供 Sentry 使用）
+- **路由规则**: `/sso`、`/favorites`、`/intelligentAssistant` 禁用预渲染
+
+### TypeScript 配置要点
+- **严格模式**: 启用所有严格检查（`strict: true`, `noImplicitAny`, `strictNullChecks` 等）
+- **路径别名**: 通过 Nuxt 自动配置，支持 `@/` 别名
+- **模块解析**: 继承 `.nuxt/tsconfig.json` 的 Nuxt 配置
+
+### 环境变量
+- **环境判断**: 
+  - Client 运行时通过 URL 域名判断
+  - Server 运行时通过 arch 注入的环境变量
+- **环境文件**: `.env`（生产）、`.env.dev`（开发）
+- **运行时配置**: 通过 `runtimeConfig` 配置，`public` 键会暴露到客户端
+
+### Vuetify 配置
+- **自动导入**: 启用 `autoImport: true`
+- **主题配置**: 使用 `style/vuetify-theme.scss` 自定义主题
+- **样式处理**: 通过 `vite-plugin-vuetify` 自动处理样式
+
+## 开发工作流
+
+### 启动开发
+```bash
+pnpm dev          # 启动开发服务器（使用 .env.dev 环境变量）
+```
+
+### 构建
+```bash
+pnpm build         # 构建生产版本
+pnpm build-test    # 构建测试环境版本
+pnpm build-prod    # 构建生产环境版本
+pnpm build:local   # 本地构建（启用分析）
+```
+
+### 运行
+```bash
+pnpm start         # 运行构建后的服务端应用
+```
+
+### 预览
+```bash
+pnpm preview       # 预览构建结果
+pnpm generate      # 生成静态站点
+```
+
+## 依赖说明
+
+### 内部 Workspace 依赖
+- `@hiwork/components`: 内部组件库（workspace:*）
+- `@hiwork/utils`: 内部工具库，包含 API 服务生成器（workspace:*）
+- `@hiwork/yuling`: 内部国际化解决方案（workspace:*）
+
+### API 服务
+- API 类型定义来自 `@hiwork/utils/api/types/policyLib`
+- API 服务通过 `@hiwork/utils/api/modules/policyLib.ts` 的 `getService` 生成
+- 统一使用 `api/axios.ts` 配置的 Axios 实例
+
+## 业务模块说明
+
+### 核心业务模块
+
+#### 1. 首页 (`/`)
+- **政策库首页**: AI 提问入口、提示词、地区分类、国家卡片列表（无限滚动）
+- **地区导航/筛选**: 按区域切换国家列表，展示文章数量
+- **搜索入口**: 输入跳转搜索结果或 AI 会话
+
+#### 2. 地区详情 (`/area-detail/[id]`)
+- **地区政策列表**: 政策文章列表、分类筛选、排序功能
+- **地区信息**: 地区介绍、政策概览、合规要点
+
+#### 3. 文章详情 (`/article-detail/[moduleType]/[id]`)
+- **政策文章展示**: 完整文章内容、Markdown 渲染、目录导航
+- **文章交互**: 收藏功能、反馈功能、分享功能
+- **相关推荐**: 相关文章、热门文章、最新文章
+- **内容访问限制**: 未登录用户且文章内容超过 3000 字时，收起部分内容，提示登录
+
+#### 4. 文章搜索 (`/search-article`)
+- **关键词搜索**: 全文搜索、关键词高亮、搜索结果排序
+- **筛选功能**: 地区筛选、类型筛选、时间筛选
+- **搜索历史**: 搜索记录、热门搜索、搜索建议
+- **快速问答**: 根据当前搜索关键词，可直接进入智能助手页面进行问答
+
+#### 5. 智能助手 (`/intelligentAssistant`)
+- **AI 智能问答**: 对话式问答、流式响应（SSE）、上下文理解
+- **会话历史**: 历史对话、会话管理、会话导出（按时间分组：今天、昨天、更早）
+- **问题建议**: 常见问题、问题推荐、问题分类
+- **参考资料**: AI 回复附带文章引用，点击可跳转到对应文章详情
+- **终止对话**: 问答进行中时，可点击终止停止当前问答
+
+#### 6. 收藏页 (`/favorites`)
+- **收藏管理**: 收藏列表、收藏分类、收藏搜索
+- **收藏操作**: 取消收藏、批量操作、收藏导出
+- **Tab 切换**: 文章收藏、国家/地区收藏
+- **登录要求**: 未登录用户点击收藏夹，提示"需要登录后才可使用该功能，是否立即登录？"
+
+## 核心业务流程
+
+### 1. 智能问答流程
+
+**流程目标**: 基于政策库内容，通过 RAG 技术实现智能问答，为用户提供合规政策咨询
+
+**触发入口**: 政策库首页或智能助手页面 → 输入问题并发送（`/intelligentAssistant`）
+
+**关键参与系统**: 政策库前端、后端服务、LLM 服务、知识库（CMS）
+
+**主要数据对象**: 用户问题、会话ID（sessionId）、AI回答、参考资料（referrer）
+
+**核心流程步骤**:
+
+1. **创建会话** - 用户输入问题，调用 `postApiSessionsCreate` 创建会话，返回 sessionId，未登录用户需先登录
+2. **发送问题并接收流式回答** - 通过 SSE（Server-Sent Events）发送问题到 `/api/chats/completions`，系统使用 RAG 技术检索政策库相关内容，LLM 基于检索内容生成回答，流式返回给前端
+3. **展示回答和参考资料** - 前端通过打字机效果逐字展示回答内容，展示参考资料列表，点击可跳转到对应文章详情
+4. **终止对话（可选）** - 问答进行中时，点击终止，调用 `postApiChatsCancel` 停止当前问答
+5. **查看历史对话** - 历史记录按时间分组（今天、昨天、更早），点击历史对话可继续对话，支持断点续答
+
+**关键 API**:
+- `postApiSessionsCreate` - 创建会话
+- `postApiChatsCancel` - 取消问答
+- `/api/chats/completions` - SSE 流式问答接口
+
+### 2. 文章搜索流程
+
+**流程目标**: 根据关键词搜索政策文章，支持多维度筛选和结果展示
+
+**触发入口**: 政策库首页或搜索页 → 输入关键词搜索（`/search-article`）
+
+**关键参与系统**: 政策库前端、后端服务、搜索服务、CMS
+
+**主要数据对象**: 搜索关键词、筛选条件（国家/地区、内容类型、主题分类、标签、时间范围）、搜索结果
+
+**核心流程步骤**:
+
+1. **输入搜索关键词** - 用户在搜索框输入关键词，搜索范围包括 content、title、description
+2. **选择筛选条件** - 根据内容类型（全部/法律法规/官方指南/专业解读）展示不同筛选项，筛选条件包括：国家/地区、法律状态、主题分类、法律类型、标签、发布时间/更新时间
+3. **执行搜索** - 调用 `postApiArticleSearch` 接口，传递关键词和筛选条件，支持分页加载，每次加载 20 条
+4. **展示搜索结果** - 展示文章列表（标题、概述、国家/地区、内容类型、主题分类、热度、收藏量），支持无限滚动加载更多结果
+5. **快速问答（可选）** - 根据当前搜索关键词，可直接进入智能助手页面进行问答
+
+**关键 API**:
+- `postApiArticleSearch` - 搜索文章
+- `postApiArticleSearchTab` - 搜索 Tab 切换
+
+### 3. 文章详情查看流程
+
+**流程目标**: 查看政策文章详情，支持收藏、反馈、阅读量统计
+
+**触发入口**: 首页/搜索页/国家详情页 → 点击文章进入详情（`/article-detail/[moduleType]/[id]`）
+
+**关键参与系统**: 政策库前端、后端服务、CMS
+
+**主要数据对象**: 文章详情（标题、内容、元数据）、收藏状态、阅读量
+
+**核心流程步骤**:
+
+1. **加载文章详情** - 根据文章类型（法律法规/官方指南/专业解读）和ID加载详情，展示文章标题、核心属性（国家/地区、内容类型、主题分类）、元数据
+2. **内容访问限制检查** - 未登录用户且文章内容超过 3000 字时，收起部分内容，点击后提示"需登录方可阅读全文，是否立即登录？"
+3. **展示文章内容** - 渲染 Markdown/富文本内容，生成目录导航，支持点击目录跳转到对应章节
+4. **收藏/取消收藏** - 点击收藏按钮，调用 `postApiFavoriteAdd` 或 `postApiFavoriteCancel`，更新收藏状态和收藏量
+5. **阅读量统计** - 每访问一次，文章热度（阅读量）+1
+6. **内容反馈（可选）** - 点击反馈，填写反馈表单（文章链接、问题类型、问题和意见、邮箱），提交反馈后显示成功提示
+
+**关键 API**:
+- `postApiFavoriteAdd` - 添加收藏
+- `postApiFavoriteCancel` - 取消收藏
+
+### 4. 收藏管理流程
+
+**流程目标**: 管理用户收藏的文章和国家/地区，支持查看和取消收藏
+
+**触发入口**: 政策库导航 → 收藏夹（`/favorites`）
+
+**关键参与系统**: 政策库前端、后端服务
+
+**主要数据对象**: 收藏列表（文章/国家地区）、收藏时间、收藏状态
+
+**核心流程步骤**:
+
+1. **访问收藏夹** - 未登录用户点击收藏夹，提示"需要登录后才可使用该功能，是否立即登录？"，已登录用户直接进入收藏夹页面
+2. **查看收藏列表** - Tab 切换：文章收藏、国家/地区收藏，调用 `postApiFavoriteArticlePageList` 或 `postApiFavoriteNationRegionPageList`，按收藏时间从近到远排序
+3. **取消收藏** - 在文章详情页或国家详情页点击收藏按钮取消收藏，调用 `postApiFavoriteCancel` 接口
+4. **跳转详情** - 点击收藏的文章，跳转到文章详情页，点击收藏的国家/地区，跳转到国家详情页
+
+**关键 API**:
+- `postApiFavoriteArticlePageList` - 获取文章收藏列表
+- `postApiFavoriteNationRegionPageList` - 获取国家/地区收藏列表
+- `postApiFavoriteCancel` - 取消收藏
+
+### SSR 和 SEO 说明
+
+**SSR 服务端渲染**:
+- Nuxt 3 启用 `ssr: true`，支持服务端预渲染
+- 首页和文章详情页支持服务端预渲染，提升首屏加载速度
+- 使用 `useAsyncData` 进行服务端数据预取
+
+**SEO 优化**:
+- 使用 `useSeoMeta` 设置页面标题、描述、关键词等
+- 通过 `@nuxtjs/sitemap` 自动生成站点地图
+- 动态 SEO 数据通过 `/api/__sitemap__/seo` 接口获取
+- 排除 `/404`、`/favorites`、`/sso` 等页面不生成站点地图
+
+### 登录与认证
+- **SSO 登录**: 通过 URL 参数 `ticket` 进行单点登录
+- **Token 登录**: 支持通过 `store.get('token')` 自动登录
+- **登录跳转**: 未登录时跳转到 EOR B 端的登录页面
+- **用户信息**: 存储在 Pinia store 和 `store2` 中
+
+### SEO 优化
+- **站点地图**: 通过 `@nuxtjs/sitemap` 自动生成，排除 `/404`、`/favorites`、`/sso` 等页面
+- **SEO Meta**: 使用 `useSeoMeta` 设置页面标题、描述、关键词等
+- **动态 SEO**: 通过 `/api/__sitemap__/seo` 接口获取动态 SEO 数据
+
+## 质量红线
+
+- **禁止 `any` / 隐式 any**: TypeScript 严格模式，必须明确类型
+- **所有文案必须使用 `@hiwork/yuling`**: 不得硬编码中文
+- **API 调用必须检查 `retCode === 1`**: 统一响应格式检查
+- **错误必须捕获并提示**: 使用全局消息组件或错误处理插件
+- **SSR 兼容**: 注意 `import.meta.client` 和 `import.meta.server` 的使用，避免服务端/客户端不兼容代码
+
+## 性能优化要点
+
+1. **代码分割**: 手动配置 chunk 分割（vuetify、vueuse、markdown、vendor）
+2. **SSR 预渲染**: 首页和文章详情页支持服务端预渲染
+3. **懒加载**: 使用 `useAsyncData` 的 `lazy: true` 选项进行懒加载
+4. **性能监控**: 集成 `@zh/perf` 和 `web-vitals`，监控页面性能
+5. **资源优化**: 启用 Gzip 压缩（生产环境），配置 DNS 预连接和预取
+
+## 错误监控
+
+- **Sentry 集成**: 生产环境自动集成 `@sentry/nuxt`，捕获客户端和服务端错误
+- **项目配置**: Sentry 项目为 `hiwork-lib-policy-global-aws`
+- **Sourcemap**: 生成隐藏式 sourcemap 供 Sentry 使用，避免浏览器 404 错误
+- **环境标识**: 根据域名自动识别环境（test/production）
+
+## 注意事项
+
+1. **Node 版本**: 要求 Node.js >= 18.0.0
+2. **包管理器**: 使用 `pnpm`（workspace 项目）
+3. **环境变量**: 开发环境使用 `.env.dev`，通过 `--dotenv .env.dev` 指定
+4. **SSR 兼容性**: 
+   - 注意 `window` 对象的使用，必须检查 `import.meta.client`
+   - 服务端渲染时无法访问浏览器 API
+5. **自动导入**: Nuxt 自动导入 `components/`、`composables/`、`utils/` 目录，但当前配置为禁用自动扫描（`scan: false`）
+6. **路由过渡**: 配置了页面过渡动画 `pageTransition: { name: 'page', mode: 'out-in' }`
+7. **Google Analytics**: 集成 Google Analytics（G-FJKZEWCTW5），自动排除测试和 QA 环境
+8. **兼容性日期**: 设置 `compatibilityDate: '2025-07-11'` 用于 Web API 兼容性
+

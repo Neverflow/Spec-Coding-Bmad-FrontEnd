@@ -1,0 +1,297 @@
+---
+description: HiWork Global B（EOR 企业管理平台）项目规范与架构说明，用于指导 AI 在 B 端进行技术选型、目录导航、员工与账单等业务模块的 PRD 拆解和编码
+globs:
+  - "apps/hiwork-global-b/**"
+alwaysApply: false
+---
+
+# HiWork Global B 项目规范与架构说明
+
+## 项目概述
+
+> 通用技术栈/规范/质量红线见 `eor-frontend-shared.mdc`；本文件聚焦 B 端版本、目录、路由/模块、SSO 及业务差异。
+
+**项目名称**: hiwork-global-b  
+**项目类型**: Vue 3 企业级管理后台（含 SSO 入口）  
+**主要功能**: EOR 企业/员工端，覆盖登录注册、租户/员工管理、薪酬、报销、账单、流程跟踪等
+
+## 技术栈
+
+### 核心框架
+- **Vue 3.5.18**（Composition API + `<script setup lang="ts">`）
+- **TypeScript 5.4.2** 严格模式
+- **Vite 7.1.2**（多配置：默认与 `vite.config.sso.mts`，支持 SSO 构建）
+- **Vue Router 4.6.0**（基于文件路由 `vite-plugin-pages 0.33.2`）
+
+### UI 框架与组件库
+- **Vuetify 3.10.10**（`vite-plugin-vuetify`，主题文件 `src/plugins/theme.scss`）
+- **@hiwork/components** 共享组件库（包含业务组件和设计系统组件）
+  - 业务组件：EorForm、EorTable、PageContainer 等
+  - 设计系统组件：HiButton、HiModal、HiMessage 等
+- **@mdi/font 7.4.47**、**vue-tabler-icons 2.21.0**
+
+### 状态与数据
+- **Pinia 2.2.6**
+- **Axios 1.7.7**（封装于 `utils/axios.ts`/`request/index.ts`）
+- **dayjs**、**lodash-es**
+- **@hiwork/utils** 工具函数库（提供数据格式化、日期工具、API 类型定义等）
+- **openapi-ts-request 1.9.2** OpenAPI 类型和函数生成工具
+
+### 国际化
+- **@hiwork/yuling**（`$trans` 文案翻译，`language.json` 文案库）
+
+### 开发/构建工具
+- `vite-plugin-pages`（文件路由）
+- `unplugin-vue-components`（自动导入组件）
+- `unplugin-fonts`（Google Fonts，display: swap & preconnect）
+- `@vitejs/plugin-legacy`（兼容老浏览器）
+- `rollup-plugin-visualizer`（按需开启 ANALYZE）
+
+### 监控与性能
+- **@sentry/vue 10.5**（错误/性能）
+- **@zh/perf 5.0.4**
+- **web-vitals 5.1.0**
+
+### 其他
+- **@vue-office/pdf**（文件预览）
+- **screenfull**（全屏）
+- **node-forge**（加解密）
+- **@plugin-web-update-notification/vite**（版本更新提示）
+
+## 项目架构
+
+### 目录结构（摘要）
+```
+apps/hiwork-global-b/
+├── src/
+│   ├── apis/                # API 定义（openapi-ts-request 生成）
+│   │   ├── account.ts       # 账户相关 API
+│   │   ├── area.ts          # 地区相关 API
+│   │   ├── common.ts        # 通用 API
+│   │   ├── configFlowNode.ts # 流程节点配置 API
+│   │   ├── displayEnumLabel.ts # 枚举标签显示 API
+│   │   ├── employee.ts      # 员工相关 API
+│   │   ├── expense.ts       # 报销相关 API
+│   │   ├── field.ts         # 字段相关 API
+│   │   ├── file.ts          # 文件相关 API
+│   │   ├── formBiz.ts       # 表单业务 API
+│   │   ├── formCommon.ts    # 表单通用 API
+│   │   ├── incentivesController.ts # 激励相关 API
+│   │   ├── invitationRecord.ts # 邀请记录 API
+│   │   ├── invoice.ts       # 账单相关 API
+│   │   ├── leave.ts         # 请假相关 API
+│   │   ├── logRecord.ts     # 日志记录 API
+│   │   ├── multilingual.ts  # 多语言相关 API
+│   │   ├── process.ts       # 流程跟踪相关 API
+│   │   ├── qiyeguanli.ts   # 企业管理相关 API
+│   │   ├── salaryCalculation.ts # 薪酬核算相关 API
+│   │   ├── serviceAreaConfig.ts # 服务地区配置 API
+│   │   ├── statistics.ts    # 统计相关 API
+│   │   ├── types.ts        # API 类型定义
+│   │   └── user.ts         # 用户相关 API
+│   ├── request/             # 请求封装
+│   ├── assets/              # 静态资源（login/home/menu等）
+│   ├── components/          # 公共组件
+│   │   ├── copy/            # 复制组件（copy.vue）
+│   │   ├── versionCheck/    # 版本检查组件（index.vue）
+│   │   ├── emailVerificationCode.vue  # 邮箱验证码组件
+│   │   ├── globalTenantSelect.vue    # 全局租户选择组件
+│   │   ├── infoItem.vue     # 信息项展示组件
+│   │   ├── micro.vue        # 微前端组件
+│   │   ├── passwordConfirmation.vue  # 密码确认组件
+│   │   ├── requireFillingForm.vue    # 必填表单组件
+│   │   ├── textLink.vue     # 文本链接组件
+│   │   ├── turnstile.vue    # Turnstile 验证组件
+│   │   └── verificationCode.vue       # 验证码组件
+│   ├── hooks/               # 公共 hooks
+│   │   └── useTable.ts      # 表格数据管理 hook（分页、排序、搜索）
+│   ├── layouts/             # 布局
+│   │   ├── components/      # 布局子组件
+│   │   │   ├── headers/     # 头部组件
+│   │   │   │   └── header-login.vue  # 登录页头部
+│   │   │   ├── mains/       # 主内容区组件
+│   │   │   │   ├── main-default.vue  # 默认主内容区
+│   │   │   │   └── main-login.vue    # 登录页主内容区
+│   │   │   ├── sidebar/     # 侧边栏组件
+│   │   │   │   ├── sidebar-default.vue  # 默认侧边栏
+│   │   │   │   ├── sidebar-login.vue    # 登录页侧边栏
+│   │   │   │   ├── tenantsSelect.vue    # 侧边栏租户选择组件
+│   │   │   │   ├── computedMenu.ts       # 菜单计算逻辑
+│   │   │   │   └── menu-items.ts        # 菜单项配置
+│   │   │   └── language-picker.vue      # 语言选择器
+│   │   ├── index.vue        # 布局入口
+│   │   ├── layout-horizontal.vue  # 水平布局
+│   │   ├── layout-login.vue       # 登录布局
+│   │   └── layout-sso.vue         # SSO 布局
+│   ├── pages/               # 页面（基于文件路由）
+│   │   ├── home/            # 首页（企业概览、员工与账单提醒）
+│   │   │   ├── activated/   # 已激活状态首页组件
+│   │   │   │   └── components/  # 首页卡片组件（Bill、Cutoffday、Entrance、Holiday、Service、Staff、Welcome）
+│   │   │   └── introduction/  # 引导页组件
+│   │   ├── login/           # 登录注册
+│   │   │   ├── components/  # 登录相关组件（forgetEmailVerification、passwordSetSuccessfully、privacyAgree 等）
+│   │   │   ├── template/    # 登录模板（privacyAgree、userAgree 多语言版本）
+│   │   │   ├── login.vue    # 登录页
+│   │   │   ├── register.vue # 注册页
+│   │   │   └── forget.vue  # 忘记密码页
+│   │   ├── staffManage/     # 员工管理
+│   │   │   ├── EOR/         # EOR 员工管理（dimission.vue）
+│   │   │   ├── add/         # 添加员工（insertProgress.vue、confirmBack.vue）
+│   │   │   ├── detail/      # 员工详情
+│   │   │   │   ├── components/  # 详情页组件（PersonInfo、BusinessInfo、ExpenseInfo、LeaveInfo）
+│   │   │   │   └── ExpenseInfoComponents/  # 报销信息组件
+│   │   │   │   └── LeaveInfoComponents/   # 请假信息组件
+│   │   │   └── components/  # 员工管理组件（CancelEntryDialog、CancelDimissionDialog、InviteStaffDialog 等）
+│   │   ├── accounting/      # 薪酬核算（index.vue、detail/index.vue、useColumns.ts）
+│   │   ├── processTrace/    # 服务跟踪（入/离职流程）
+│   │   │   ├── components/  # 流程组件
+│   │   │   │   ├── joinDetail/    # 入职详情
+│   │   │   │   ├── joinProcess/   # 入职流程（direct、eor）
+│   │   │   │   ├── outDetail/     # 离职详情
+│   │   │   │   └── outProcess/    # 离职流程（direct、eor）
+│   │   │   ├── index.vue    # 流程跟踪列表页
+│   │   │   └── columns.ts   # 列表列配置
+│   │   ├── setup/           # 设置
+│   │   │   ├── personalSettings/  # 个人设置
+│   │   │   │   └── components/    # 个人设置组件（authenticationDialog、exitOrganizationDialog、languageSetting、switchTenant 等）
+│   │   │   └── accountManagement/  # 账户管理
+│   │   │       └── components/    # 账户管理组件（account、inviteAdmin、transferRoles 等）
+│   │   ├── bill/            # 账单管理
+│   │   ├── expenseManage/   # 报销管理
+│   │   ├── leaveManage/     # 请假管理
+│   │   ├── noAuth/          # 无权限页面
+│   │   └── nocompany/       # 无企业页面
+│   ├── plugins/             # 插件配置
+│   │   ├── vuetify.ts       # Vuetify 配置
+│   │   ├── router.ts        # 路由配置（基于 vite-plugin-pages）
+│   │   ├── pinia.ts         # Pinia 配置
+│   │   └── perfect-scrollbar.ts
+│   ├── services/            # 业务服务
+│   │   ├── MessageService.ts  # 消息服务（全局消息提示）
+│   │   └── MessageDialog.ts   # 消息对话框
+│   ├── stores/              # Pinia 状态管理
+│   │   ├── useGlobalStore.ts  # 全局状态（语言、布局、租户信息）
+│   │   └── user.ts            # 用户状态
+│   ├── types/               # TypeScript 类型定义
+│   ├── utils/               # 工具函数
+│   │   ├── axios.ts         # Axios 实例配置
+│   │   ├── request.ts       # 请求封装
+│   │   ├── permission.ts    # 权限工具
+│   │   ├── hChangeTenant.ts # 租户切换工具
+│   │   ├── encryption.ts    # 加解密工具
+│   │   ├── userInfo.ts     # 用户信息工具
+│   │   └── ...              # 其他工具函数（const、date、getBrowserLang、loginOut 等）
+│   ├── App.vue              # 根组件
+│   └── main.ts              # 应用入口
+├── vite.config.mts          # 主站配置（端口 4000，/api 代理）
+├── vite.config.sso.mts      # SSO 构建配置
+├── tsconfig.json            # TS 严格配置
+├── package.json             # 依赖
+├── language.json            # 文案
+└── yuling.json              # yuling 配置
+```
+
+### 核心架构模式
+1. **文件路由**：`vite-plugin-pages` 自动生成路由，配合布局文件支持多布局（含 SSO）。
+2. **权限/菜单**：`utils/permission.ts` & `utils/hChangeTenant.ts` 等工具完成权限与租户切换。
+3. **API 封装**：
+   - 使用 `openapi-ts-request` 从 OpenAPI schema 生成 API 函数和类型
+   - API 函数在 `src/apis/` 目录下（如 `apiUserInfoUsingPost`）
+   - API 类型从外部包 `@hiwork/utils` 导入（如 `ApiTypeEorB`）
+   - 请求封装在 `utils/axios.ts` / `request/index.ts`
+4. **状态管理**：Pinia 组合式写法，store 放 `src/stores`。
+5. **消息系统**：`services/MessageService.ts` / `MessageDialog.ts` 统一提示。
+6. **国际化**：`@hiwork/yuling` + `language.json`，语言存储在本地并更新 Vuetify locale。
+
+## 配置要点（vite.config.mts）
+- 端口 `4000`，`0.0.0.0` 监听。
+- 代理：`/api` → `https://test-e-aws.hiworkglobal.sg/`（可切换为 test-eor 域名）。
+- 构建：`sourcemap: true`，`chunkSizeWarningLimit: 400KB`，自定义 `chunkFileNames` 对 pages 单独分目录，其余放 `chunks/`。
+- 依赖优化：预打包 `vue/vue-router/pinia/axios/dayjs/lodash-es`，排除内部包 `@hiwork/components`、`@hiwork/utils`
+
+## 开发工作流
+```bash
+pnpm dev             # 开发
+pnpm openapi         # 从 OpenAPI schema 生成 API 函数和类型
+pnpm build           # 默认构建
+pnpm build:sso       # SSO 构建
+pnpm build:all       # 同时构建主站+SSO并合并输出
+pnpm build-prod      # 生产构建 + 上传 sourcemap
+pnpm build-test      # 测试构建 + 上传 sourcemap
+pnpm trans           # yuling 翻译
+pnpm rollback        # yuling 回滚
+```
+
+## 业务模块说明
+
+### 核心业务模块
+
+#### 1. 首页 (`/home`)
+- **企业概览**: 关键指标展示、快速入口、数据看板
+- **员工与账单提醒**: 员工、账单状态提醒，服务与切断日提示
+- **欢迎/引导**: 欢迎卡片、入口组件（activated/introduction）
+
+#### 2. 员工管理 (`/staffManage`)
+- **EOR员工管理** (`/staffManage/EOR`):
+  - **员工列表**: 批量操作、信息筛选、状态管理、快速搜索
+  - **员工详情**: 个人信息、工作信息、薪酬信息、合同信息、操作记录
+  - **新增员工**: 入职流程、资料提交、合同签订、信息确认、预览账单
+  - **离职管理**: 离职流程、交接手续、费用结算、离职确认、取消离职
+  - **状态变更**: 调岗、调薪、休假、复工等状态流转、变更审批
+  - **员工邀请**: 批量邀请、邮件发送、邀请状态跟踪、邀请取消
+- **直雇员工管理** (`/staffManage/direct`):
+  - **员工列表**: 本地员工管理、信息维护、状态跟踪
+  - **入离职流程**: 符合当地劳动法规的流程管理、合规检查
+
+#### 3. 薪酬管理
+- **薪酬核算** (`/accounting`): 列表（全部/已核算/已发放 Tabs）、筛选、详情查看、下载
+- **浮动薪酬** (`/floatingSalary`): 列表、创建/取消、金额配置、审批流程
+
+#### 4. 账单管理 (`/bill`)
+- **账单列表/详情**: 状态查看、费用明细、支付状态
+- **账户验证**: 收款账户校验、支付确认
+
+#### 5. 请假管理 (`/leaveManage`)
+- 申请、审批、记录、取消
+
+#### 6. 报销管理 (`/expenseManage`)
+- 申请、明细、审批、取消、记录
+
+#### 7. 服务跟踪 (`/processTrace`)
+- 入/离职流程（EOR/直雇）、节点/签署/终止、异常处理
+
+#### 8. 个人设置 (`/setup/personalSettings`)
+- 个人信息、头像/语言/时区设置、多租户切换、退出组织
+
+#### 9. 账户管理 (`/setup/accountManagement`)
+- 管理员/邀请管理、账户列表、角色/权限、邀请/删除/转移
+
+#### 10. 登录注册 (`/login`)
+- 登录/注册/找回密码、隐私协议、模板多语言；支持 SSO 构建（独立配置）
+
+## 核心业务流程
+
+### B端账单确认支付流程
+
+**流程目标**: B端企业确认账单支付，更新账单支付状态
+
+**触发入口**: B端账单详情 → 确认支付（账单状态为"已出账"）
+
+**关键参与系统**: EOR B端、后端服务
+
+**主要数据对象**: 账单信息、支付金额、支付凭证
+
+**核心流程步骤**:
+
+1. **核实账单信息** - 查看账单基本信息、费用明细
+2. **确认支付** - 确认支付金额，提交支付确认
+
+### SSO 单点登录
+
+**功能说明**: B端支持 SSO 单点登录，通过独立的构建配置（`vite.config.sso.mts`）实现
+
+**构建方式**: 
+- `pnpm build:sso` - 单独构建 SSO 版本
+- `pnpm build:all` - 同时构建主站和 SSO 版本并合并输出
+
+**布局文件**: `layouts/layout-sso.vue` - SSO 专用布局

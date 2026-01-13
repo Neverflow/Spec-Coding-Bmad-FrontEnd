@@ -1,0 +1,231 @@
+---
+description: HiWork Contractor Employer（雇主结算与人员管理端）项目规范与架构说明，用于指导 AI 在 Employer 端进行技术选型、目录导航及结算与人员流程相关的 PRD 拆解和编码
+globs:
+  - "apps/hiwork-contractor-employer/**"
+alwaysApply: false
+---
+
+# HiWork Contractor Employer 项目规范与架构说明
+
+## 项目概述
+
+> 通用 Contractor 前端技术栈 / 规范 / 质量红线见 `contractor-frontend-shared.mdc`，本文件聚焦当前端的版本、目录、业务模块与流程差异。
+
+**项目名称**: hiwork-contractor-employer  
+**项目类型**: Vue 3 企业级管理后台系统  
+**主要功能**: 面向雇主的项目管理平台，提供承包商项目的全流程管理  
+**技术栈**: Vue 3 + Element Plus + TypeScript + UnoCSS
+
+## 技术栈
+
+### 核心框架
+- **Vue 3.5.13**: 使用 Composition API + `<script setup lang="ts">`
+- **TypeScript 5.8.3**: 严格模式，启用所有严格检查选项
+- **Vite 5.3.3**: 构建工具，支持 HMR 和代码分割
+- **Vue Router 4.5.0**: 路由管理器
+
+### UI 框架与组件库
+- **Element Plus 2.4.4**: UI 组件库
+- **UnoCSS 66.1.2**: 原子化 CSS
+- **@element-plus/icons-vue 2.1.0**: Element Plus 图标库
+- **vue-country-flag-next 2.3.2**: 国家旗帜图标
+- **vue-dompurify-html 4.1.4**: HTML 净化
+- **@hiwork/components**: 共享组件库（workspace 依赖，提供业务组件和设计系统组件）
+
+### 状态管理与数据
+- **Pinia 2.1.6**: 状态管理，使用 Composition API 风格
+- **Axios 1.5.1**: HTTP 请求库
+- **dayjs 1.11.10**: 日期处理
+- **lodash 4.17.21**: 工具函数库
+- **qs 6.11.2**: URL 查询字符串解析
+- **crypto-js 4.0.0**: 加密工具
+- **node-forge 1.3.1**: 加解密工具
+- **js-base64 3.7.7**: Base64 编码
+
+### 国际化
+- **vue-i18n 9**: 国际化解决方案
+
+### 工具库
+- **@vueuse/core 10.4.1**: Vue 组合式工具库
+- **@vueuse/integrations 10.5.0**: VueUse 集成
+- **pinyin-pro 3.26.0**: 拼音工具
+- **emoji-regex 10.3.0**: Emoji 正则
+- **screenfull 6.0.2**: 全屏 API 封装
+- **universal-cookie 6.1.1**: Cookie 管理
+
+### 开发工具
+- **vite-plugin-pages 0.33.0**: 基于文件系统的路由生成
+- **unplugin-auto-import 0.16.6**: 自动导入
+- **unplugin-vue-components 0.25.2**: 自动组件导入
+- **unplugin-vue-define-options 1.3.18**: defineOptions 支持
+- **unplugin-icons 0.17.0**: 图标自动导入
+- **vite-svg-loader 4.0.0**: SVG 加载器
+- **vite-tsconfig-paths 5.1.4**: TypeScript 路径解析
+- **@vitejs/plugin-legacy 5.4.2**: 浏览器兼容性支持
+- **less 4.2.0**: CSS 预处理器
+
+### 监控与性能
+- **@sentry/vue 10.5.0**: 错误监控和性能追踪
+- **@zh/perf 1.5.1**: 性能指标监控
+- **web-vitals 5.1.0**: Web 性能指标
+
+## 项目架构
+
+### 目录结构
+
+```
+apps/hiwork-contractor-employer/
+├── src/
+│   ├── api/                      # API 接口定义
+│   ├── assets/                   # 静态资源
+│   │   └── iconFont/             # 图标字体
+│   ├── components/               # 公共组件
+│   ├── directives/               # 指令
+│   │   └── throttle.ts           # 节流指令
+│   ├── hooks/                    # 组合式函数
+│   ├── languages/                # 国际化文案
+│   │   └── index.ts              # i18n 配置
+│   ├── layouts/                  # 布局组件
+│   │   ├── components/           # 布局子组件
+│   │   │   ├── main/             # 主内容区
+│   │   │   └── menu/             # 菜单组件
+│   │   ├── LayoutClassic.vue    # 经典布局
+│   │   └── LayoutTwoCloums.vue  # 双栏布局
+│   ├── pages/                    # 页面（基于文件路由）
+│   │   ├── home/                 # 首页
+│   │   ├── personnel/            # 人员管理
+│   │   ├── settlement/           # 结算管理
+│   │   ├── invoicesManagement/  # 发票管理
+│   │   ├── user/                 # 用户管理
+│   │   └── setup/                # 个人设置
+│   ├── router/                   # 路由配置
+│   │   └── index.ts              # 路由设置
+│   ├── store/                    # Pinia 状态管理
+│   │   └── module/               # Store 模块
+│   │       ├── global.ts         # 全局状态
+│   │       └── keepAlive.ts      # 缓存状态
+│   ├── utils/                    # 工具函数
+│   │   ├── axios.ts              # Axios 配置
+│   │   ├── auth.ts               # 认证工具
+│   │   ├── envv.ts               # 环境变量
+│   │   └── roles.ts              # 角色判断
+│   ├── menu.ts                   # 菜单配置
+│   ├── App.vue                   # 根组件
+│   ├── main.ts                   # 应用入口
+│   └── style.css                 # 全局样式
+├── public/                       # 公共静态资源
+├── index.html                    # HTML 模板
+├── vite.config.mts               # Vite 配置
+├── tsconfig.json                 # TypeScript 配置
+├── uno.config.ts                 # UnoCSS 配置
+└── package.json                  # 依赖配置
+```
+
+### 核心架构模式
+
+1. **文件路由系统**: 使用 `vite-plugin-pages`，页面文件自动生成路由
+2. **布局系统**: 支持多布局（经典布局、双栏布局）
+3. **API 封装**: API 接口定义在 `src/api/` 目录下
+4. **状态管理**: Pinia 组合式写法，store 模块化（`src/store/module/`）
+5. **菜单配置**: 菜单配置在 `src/menu.ts` 中定义，支持权限控制
+6. **国际化**: 使用 `vue-i18n`，文案在 `src/languages/` 目录下
+
+## 业务模块说明
+
+### 核心业务模块
+
+#### 1. 首页 (`/home`)
+- **欢迎页面**: 欢迎信息展示
+- **快捷入口**: 创建结算批次、批量导入人员
+- **待处理事项**: 待处理内容展示
+- **账户信息**: 账户信息卡片
+
+#### 2. 人员管理 (`/personnel`)
+- **人员列表** (`/personnel/list`): 人员列表、状态筛选（Tab）、搜索筛选、批量导入、导出、添加人员
+- **人员详情** (`/personnel/detail`): 人员信息、编辑人员、合同信息、操作记录
+- **添加人员** (`/personnel/addPeople`): 单个人员添加
+- **批量导入** (`/personnel/batchImport`): 批量导入流程（4步：上传、校验、确认、完成）
+- **创建合同** (`/personnel/createContract`): 合同创建
+
+#### 3. 结算管理 (`/settlement`)
+- **结算批次** (`/settlement/batch`): 结算批次列表、状态筛选（Tab）、创建结算批次、导出、查看订单详情
+- **创建结算批次** (`/settlement/createBatch`): 分步创建流程（3步：上传/校验、确认、完成）
+- **订单详情** (`/settlement/orderDetails`): 订单详情、账户信息、金额信息、确认支付、取消结算、处理记录
+- **结算详情** (`/settlement/detail`): 结算明细列表
+
+#### 4. 发票管理 (`/invoicesManagement`)
+- **发票记录** (`/invoicesManagement` Tab: 记录): 发票记录列表、搜索筛选
+- **发票信息** (`/invoicesManagement` Tab: 信息): 发票信息管理、实体信息、合作信息
+
+#### 5. 用户管理 (`/user`)
+- **用户列表** (`/user/list`): 用户列表（功能简单）
+- **用户详情** (`/user/detail`): 用户详情
+
+#### 6. 个人设置 (`/setup`)
+- **个人信息** (`/setup/personalInfo`): 基本信息、公司信息、编辑名称、退出公司、切换公司
+- **账户管理** (`/setup/account`): 账户列表、账户转移
+- **编辑邮箱** (`/setup/editEmail`): 邮箱更新
+- **编辑密码** (`/setup/editPassword`): 密码修改
+- **编辑手机** (`/setup/editPhone`): 手机号更新
+- **身份认证** (`/setup/components/identityAuthentication`): 身份认证组件
+
+## 核心业务流程
+
+### 1. 结算批次创建流程
+
+**流程目标**: 创建结算批次，完成结算明细上传、校验、金额核算和提交
+
+**触发入口**: Employer端结算管理 → 创建结算批次（`/settlement/createBatch`）
+
+**关键参与系统**: Contractor Employer端、后端服务
+
+**主要数据对象**: 结算单标题、合作主体、付款币种、结算明细数据（Excel）、结算金额、服务费、手续费
+
+**核心流程步骤**:
+
+1. **上传结算表格** - 填写结算单标题、选择合作主体、选择付款币种，下载模板、上传 Excel 文件（限制 20MB，支持 xls/xlsx 格式），提交后系统校验并返回 checkKey
+2. **校验结算信息** - 系统校验结算明细数据（人员编号、邮箱、币种、金额等），展示校验结果，可删除错误数据
+3. **核算金额并提交** - 系统自动计算总结算金额、管理服务费、收款手续费、增值税及附加、总计，确认后提交创建结算批次
+
+**关键 API**:
+- `settlementdetailscheck` - 校验结算明细
+- `settlementamountcalculate` - 计算结算金额
+- `settlementconfirm` - 确认结算批次
+
+### 2. 人员批量导入流程
+
+**流程目标**: 批量导入人员信息，完成数据校验和合同签署邀请
+
+**触发入口**: Employer端人员管理 → 批量导入（`/personnel/batchImport`）
+
+**关键参与系统**: Contractor Employer端、后端服务、邮件服务
+
+**主要数据对象**: 人员信息（偏好姓名、邮箱、税收国家/地区、结算币种、合同模板、职位信息）
+
+**核心流程步骤**:
+
+1. **上传人员表格** - 选择合同模板、下载模板，上传 Excel 文件（单次导入限制 3000 条以内），提交后系统校验数据
+2. **校验人员信息** - 系统校验邮箱格式、邮箱重复、国家/地区识别、币种识别、职位信息（需英文），展示校验结果，可编辑或删除错误数据
+3. **邀请签署** - 确认人员信息，发送签署邀请邮件
+4. **导入完成** - 显示导入成功信息，人员信息已创建
+
+**关键 API**:
+- `employeeQuery` - 查询员工信息
+
+### 3. 人员添加流程
+
+**流程目标**: 单个添加人员并发送合同签署邀请
+
+**触发入口**: Employer端人员管理 → 添加人员（`/personnel/addPeople`）
+
+**关键参与系统**: Contractor Employer端、后端服务、邮件服务
+
+**主要数据对象**: 人员偏好姓名、邮箱、税收国家/地区、结算币种、合同模板、职位名称、职位描述
+
+**核心流程步骤**:
+
+1. **填写人员信息** - 填写人员偏好姓名、邮箱、税收国家/地区、结算币种，选择合同模板、填写职位名称和职位描述（需英文），可预览合同模板
+2. **提交并发送邀请** - 调用 `employeeaddAndSign` 提交人员信息，系统创建人员并发送签署邀请邮件
+
+**关键 API**:
+- `employeeaddAndSign` - 添加员工并发送签署邀请
