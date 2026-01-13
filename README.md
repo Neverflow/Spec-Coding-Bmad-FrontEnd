@@ -2,6 +2,9 @@
 
 本文档描述了从标准化需求文档到代码实现的完整工作流程,每个步骤都包含具体的执行命令。
 
+<img width="3343" height="1925" alt="image" src="https://github.com/user-attachments/assets/988f5032-85a9-413d-82e3-feff4063d384" />
+
+
 **前置条件**: 标准化需求文档已在需求管理仓库中完成，存放在 `docs/spec-prd/{项目名称}-标准化需求.md`
 
 ---
